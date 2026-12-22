@@ -55,9 +55,15 @@ Two videos, 1920×1080, with an American English voice and subtitles: `design-li
 
 **How they were made.** YouTrack in the pictures is a real YouTrack Server 2025.3 with the app in it. Three things are not real, and
 each one is labeled in the picture: the page of Figma where you create a token, the design editor around the plugin, and the live view
-in the comment. Figma's answers came from a test server with invented designs. The app was called "Design Links" when they were made: the new
-name was written into the pictures of the page Administration > Apps afterwards, in the font of YouTrack, and the voice in the videos says
-the short name. YouTrack 2025.3 does not have everything that 2026.2
+in the comment. Figma's answers came from a test server.
+
+The designs in the features video, in `demo.gif` and in the ten screenshots are screens of **Grand Antalya**, a game design from the vendor's
+own Figma. The names of the frames were shortened, and the key in the links is invented: the address of the real file must not appear in
+public. The people, the issues and the address of YouTrack are invented too. The pictures of the installation show an invented shop. The app
+was called "Design Links" when the installation was filmed: the new name was written into those pictures afterwards, in the font of YouTrack.
+The voice in both videos says the short name.
+
+YouTrack 2025.3 does not have everything that 2026.2
 has, so a small addition in the browser stood in for it: the badge "Updated", the link page that is already filled in, and the default
 values of the settings. Take the pictures of these parts again as soon as the app runs on a YouTrack 2026.2 or later, and check where
 the All designs tab is there: in 2025.3 it is in the list on the left of the project, under Project Settings.
