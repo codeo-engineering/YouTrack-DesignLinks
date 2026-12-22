@@ -1,13 +1,13 @@
-# JetBrains Marketplace listing: Design Links
+# JetBrains Marketplace listing: Design Links for Figma
 
-Texts and pictures for the page of Design Links on JetBrains Marketplace. Keep them in step with the app: the YouTrack team
+Texts and pictures for the page of Design Links for Figma on JetBrains Marketplace. Keep them in step with the app: the YouTrack team
 tries every feature that the listing names and compares the names of menus and buttons.
 
 ## Where each text goes
 
 | Marketplace field | File | Notes |
 | --- | --- | --- |
-| Name | — | `Design Links` (`title` in `manifest.json`). "Figma" is not in the name, because the brand rules of Figma and of the Marketplace do not allow it; the description says that the app is for Figma. The app ID is `design-links`; never change it, YouTrack would treat the app as a new one. |
+| Name | — | `Design Links for Figma` (`title` in `manifest.json`, at most 30 characters). Always "… for Figma", never "Figma …": Figma's own examples show only the first form as correct. The approval guidelines (1.2.c) ask for an authorization for trademarks of others in a name; if the review refuses the name for that reason, use `Design Links`, which needs only `title` in `manifest.json` and `settings.json`. The app ID is `design-links`; never change it, YouTrack would treat the app as a new one. |
 | Description | [description.html](description.html) | Paste it into the description editor and choose the Marketplace version as the source, so that later uploads do not replace it. |
 | Description in the ZIP | `manifest.json` `description` | Plain text. YouTrack shows it under Administration > Apps. |
 | Change notes | [change-notes.html](change-notes.html) | |
@@ -24,7 +24,7 @@ All pictures are 1280×800. Upload them in this order; the ones of the installat
 
 | File | Caption |
 | --- | --- |
-| demo.gif | All features of Design Links in two minutes |
+| demo.gif | All features of Design Links for Figma in two minutes |
 | screenshot-1-designs-on-issue.png | Linked designs on an issue: preview, last change and "Ready for dev" |
 | screenshot-2-add-design.png | Paste a Figma link to add a design |
 | screenshot-3-preview.png | Click a preview to zoom in and go through the frames |
@@ -35,7 +35,7 @@ All pictures are 1280×800. Upload them in this order; the ones of the installat
 | screenshot-8-settings.png | The settings of the app |
 | screenshot-9-figma-plugin.png | The free plugin for Figma creates issues and lists the linked ones |
 | screenshot-10-link-from-figma.png | Link a frame from Figma to an existing issue |
-| installation/installation.gif | Installing Design Links, step by step |
+| installation/installation.gif | Installing Design Links for Figma, step by step |
 | installation/step-01-token-in-figma.png | Step 1: create an access token in Figma (drawing) |
 | installation/step-02-administration-apps.png | Step 2: open Administration > Apps |
 | installation/step-03-add-app.png | Step 3: add the app |
@@ -55,7 +55,9 @@ Two videos, 1920×1080, with an American English voice and subtitles: `design-li
 
 **How they were made.** YouTrack in the pictures is a real YouTrack Server 2025.3 with the app in it. Three things are not real, and
 each one is labeled in the picture: the page of Figma where you create a token, the design editor around the plugin, and the live view
-in the comment. Figma's answers came from a test server with invented designs. YouTrack 2025.3 does not have everything that 2026.2
+in the comment. Figma's answers came from a test server with invented designs. The app was called "Design Links" when they were made: the new
+name was written into the pictures of the page Administration > Apps afterwards, in the font of YouTrack, and the voice in the videos says
+the short name. YouTrack 2025.3 does not have everything that 2026.2
 has, so a small addition in the browser stood in for it: the badge "Updated", the link page that is already filled in, and the default
 values of the settings. Take the pictures of these parts again as soon as the app runs on a YouTrack 2026.2 or later, and check where
 the All designs tab is there: in 2025.3 it is in the list on the left of the project, under Project Settings.

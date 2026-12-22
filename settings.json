@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
-  "title": "Design Links",
+  "title": "Design Links for Figma",
   "properties": {
     "figmaToken": {
       "title": "Figma access token",

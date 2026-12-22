@@ -15,13 +15,13 @@ Upload `issue-links-for-youtrack-public.zip` (unpacked): Figma gives the plugin 
 
 ## Description
 
-You need YouTrack 2026.2 or later with the free app Design Links, and an account in that YouTrack.
+You need YouTrack 2026.2 or later with the free app Design Links for Figma, and an account in that YouTrack.
 
 Issue Links for YouTrack is a plugin for Figma that connects your designs with the issues of your team.
 
 - Create an issue: select one or more layers and click Create issue. YouTrack opens in your browser with the names and the links filled in.
 - Link to an issue: click Link to issue and choose the issue in YouTrack. It then shows a preview of the design, the last change, and whether it is ready for development.
-- See linked issues: the plugin lists the issues of the selected layer or of the whole page. For this, an administrator turns on "Show the issue in Figma" in the app Design Links.
+- See linked issues: the plugin lists the issues of the selected layer or of the whole page. For this, an administrator turns on "Show the issue in Figma" in the app Design Links for Figma.
 - Works in the design editor and in Dev Mode, in English and Turkish.
 
 How to start: paste the address of any page of your YouTrack, and the link to the file. Both are saved in the file, so colleagues only have to confirm them. YouTrack Cloud and YouTrack Server both work, also behind a VPN.

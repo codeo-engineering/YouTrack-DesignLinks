@@ -1,4 +1,4 @@
-Design Links includes third-party material:
+Design Links for Figma includes third-party material:
 
 widgets/common/ring-variables.css
   The light and dark theme variables of Ring UI 7.0.133 (https://github.com/JetBrains/ring-ui),

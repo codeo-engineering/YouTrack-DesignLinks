@@ -1,12 +1,12 @@
-# Getting started with Design Links
+# Getting started with Design Links for Figma
 
-Design Links needs YouTrack 2026.2 or later, Cloud or Server, and a Figma access token. An administrator sets it up once. After that, everybody who can edit an issue can link designs.
+Design Links for Figma needs YouTrack 2026.2 or later, Cloud or Server, and a Figma access token. An administrator sets it up once. After that, everybody who can edit an issue can link designs.
 
 ## Set up (administrators)
 
 1. **Create a Figma access token.** In Figma, open **Settings > Security > Personal access tokens** and generate a token with these scopes: `file_content:read`, `file_metadata:read`, `file_dev_resources:read`, `file_dev_resources:write`, `current_user:read`. Everybody who can read an issue sees the previews of its designs, so use a Figma account that can open only the files your YouTrack users may see. The account needs a Full or Dev seat. You need the scope `file_dev_resources:write` only for step 7.
 2. **Install the app.** Click **Install** on this page and enter the address of your YouTrack, or go to **Administration > Apps** in YouTrack and choose **Add app… > Browse JetBrains Marketplace…**.
-3. **Enter the token.** In **Administration > Apps**, open **Design Links**, go to **Settings** and paste the token into **Figma access token** and click **Save**.
+3. **Enter the token.** In **Administration > Apps**, open **Design Links for Figma**, go to **Settings** and paste the token into **Figma access token** and click **Save**.
 4. **Attach the app to your projects.** Go to **Projects**, click **Manage projects** and select the projects that should have the Designs panel. Designs can be linked only in these projects.
 5. **Check the connection.** Open the **All designs** tab of a project. Project administrators see "Connected to Figma" and the name of the account there, or the reason why it does not work.
 6. **Add the status field (optional).** Add a custom field of the type enum (single value) with the name **Design status** to the project. Then open the **All designs** tab and click **Add missing values**: the app adds Linked, Ready for dev and Completed. For an issue with several designs, the field shows Ready for dev if one of them is ready, otherwise Completed if one of them is completed.

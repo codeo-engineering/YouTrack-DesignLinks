@@ -1,4 +1,4 @@
-# Design Links FAQ
+# Design Links for Figma FAQ
 
 **Does everybody need a Figma account?**
 No. Only the account behind the access token. Everybody who can read an issue sees the previews, names and statuses of its designs in YouTrack. For Figma's live view in a comment, and to open the file in Figma, people need access in Figma.

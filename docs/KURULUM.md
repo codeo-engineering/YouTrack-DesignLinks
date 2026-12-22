@@ -4,7 +4,7 @@
 
 | Parça | Dosya | Nereye kurulur |
 | --- | --- | --- |
-| **Design Links** (YouTrack uygulaması) | `design-links.zip` | YouTrack Cloud ya da YouTrack Server, 2026.2 ve sonrası |
+| **Design Links for Figma** (YouTrack uygulaması) | `design-links.zip` | YouTrack Cloud ya da YouTrack Server, 2026.2 ve sonrası |
 | Aynı uygulama, eski sunucu için | `design-links-server-2025.zip` | Yalnız YouTrack Server 2025.3 |
 | **Issue Links for YouTrack** (Figma eklentisi) | `issue-links-for-youtrack.zip` | Figma masaüstü uygulaması |
 
@@ -23,7 +23,7 @@ Figma eklentisi tek başına çalışmaz; YouTrack uygulaması kurulu olmalıdı
    - Hesabın Full ya da Dev koltuğu olmalı. View koltuğunda Figma dosya isteklerini ayda birkaç taneyle sınırlar.
    - Anahtar en geç 90 günde dolar. Dolunca panel bunu açıkça yazar; yenisini 3. adımdaki yere girersiniz.
 2. **Uygulamayı yükleyin.** YouTrack'te **Administration > Apps** sayfasını açın, sağ üstte **Add app… > Upload ZIP file…** ile ZIP dosyasını seçin. ZIP'i açmayın. Uygulama Marketplace'te yayımlandıktan sonra aynı menüde **Browse JetBrains Marketplace…** ile de kurulur.
-3. **Anahtarı girin.** **Administration > Apps** listesinde **Design Links**'i açın, **Settings** sekmesinde **Figma access token** kutusuna yapıştırıp **Save**'e basın. Bir proje kendi anahtarını da kullanabilir.
+3. **Anahtarı girin.** **Administration > Apps** listesinde **Design Links for Figma**'yı açın, **Settings** sekmesinde **Figma access token** kutusuna yapıştırıp **Save**'e basın. Bir proje kendi anahtarını da kullanabilir.
    - **Yalnız YouTrack Server 2025.3:** bu sürüm ayarların hazır değerlerini doldurmaz. Aynı yerde **Link designs from descriptions and comments** kutusunu işaretleyin ve **Custom field for the design status** kutusuna `Design status` yazın.
 4. **Projelere ekleyin.** **Projects** sekmesinde **Manage projects**'e basın, projeleri işaretleyip **Save**'e basın. Eklenmediği projelerde kayıtlara tasarım bağlanamaz.
 5. **Kontrol edin.** Projenin **All designs** sekmesinde "Connected to Figma …" yazmalı. Yazmıyorsa aynı yerde nedeni yazar.
