@@ -1,0 +1,23 @@
+.fd-root { max-width: 760px; padding: 16px 24px 32px; }
+.fd-root h2 { font-size: 20px; line-height: 28px; margin-bottom: 8px; }
+.fd-root h3 { font-size: 13px; font-weight: 400; margin: 16px 0 4px; }
+.fd-name { font-weight: 600; }
+.fd-designs, .fd-issues { margin: 0; padding: 0; list-style: none; }
+.fd-designs { margin-bottom: 24px; overflow-wrap: anywhere; }
+.fd-root label { display: block; margin-bottom: 4px; }
+.fd-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.fd-row .fd-input { flex: 1 1 240px; }
+.fd-row a.fd-button { color: var(--ring-text-color); text-decoration: none; }
+#fd-results p { margin-top: 16px; }
+.fd-issue { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--ring-line-color); }
+.fd-issue-text { min-width: 0; overflow-wrap: anywhere; }
+.fd-resolved { text-decoration: line-through; }
+.fd-done p { margin: 8px 0; }
+.fd-designs li + li { margin-top: 8px; }
+.fd-root h3 { margin: 0 0 4px; font-size: 13px; font-weight: 400; }
+.fd-where { font-size: 12px; line-height: 16px; }
+.fd-linked { display: flex; align-items: center; gap: 12px; }
+.fd-linked-picture { flex: none; width: 104px; height: 68px; padding: 4px; border-radius: 4px; background: var(--ring-sidebar-background-color); }
+.fd-done .fd-button { margin-top: 8px; }
+.fd-row + .fd-notice, .fd-notice + .fd-done { margin-top: 12px; }
+div + .fd-designs { margin-top: 12px; }

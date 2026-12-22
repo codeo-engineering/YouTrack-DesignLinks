@@ -1,0 +1,36 @@
+/*
+ * Copyright 2026 Codeo
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+.fd-root { padding: 8px 16px 24px; }
+.fd-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+.fd-tools .fd-input { width: 260px; }
+.fd-filter { display: flex; }
+.fd-filter button { height: 28px; padding: 0 10px; border: 1px solid var(--ring-borders-color); background: var(--ring-content-background-color); cursor: pointer; margin-inline-start: -1px; }
+.fd-filter button:first-child { border-radius: 4px 0 0 4px; margin: 0; }
+.fd-filter button:last-child { border-radius: 0 4px 4px 0; }
+.fd-filter button[aria-pressed="true"] { position: relative; background: var(--ring-selected-background-color); border-color: var(--ring-border-hover-color); }
+
+.fd-lines { margin: 8px 0 0; padding: 0; list-style: none; }
+.fd-line { display: grid; grid-template-columns: 96px minmax(0, 2fr) minmax(0, 3fr) 130px minmax(0, 160px); gap: 16px; align-items: center; padding: 8px 0; border-top: 1px solid var(--ring-line-color); overflow-wrap: anywhere; }
+.fd-line-picture { height: 60px; background: var(--ring-sidebar-background-color); border-radius: 4px; overflow: hidden; }
+.fd-name { font-weight: 600; color: var(--ring-text-color); }
+.fd-resolved { text-decoration: line-through; }
+.fd-none { padding: 24px 0; max-width: 560px; }
+
+@media (max-width: 760px) {
+  .fd-line { grid-template-columns: 72px minmax(0, 1fr); gap: 4px 12px; }
+  .fd-line-picture { grid-row: span 4; align-self: start; }
+  .fd-line > :not(.fd-line-picture) { grid-column: 2; }
+}

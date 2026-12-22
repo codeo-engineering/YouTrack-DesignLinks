@@ -1,0 +1,52 @@
+<p>Design Links needs YouTrack 2026.2 or later, Cloud or Server, and a Figma access token. An administrator sets it up once. After that, everybody who can edit an issue can link designs.</p>
+<h3>Set up (administrators)</h3>
+<ol>
+<li><b>Create a Figma access token.</b> In Figma, open <b>Settings &gt; Security &gt; Personal access tokens</b> and generate a token with these scopes: <code>file_content:read</code>, <code>file_metadata:read</code>, <code>file_dev_resources:read</code>, <code>file_dev_resources:write</code>, <code>current_user:read</code>. Everybody who can read an issue sees the previews of its designs, so use a Figma account that can open only the files your YouTrack users may see. The account needs a Full or Dev seat. You need the scope <code>file_dev_resources:write</code> only for step 7.</li>
+<li><b>Install the app.</b> Click <b>Install</b> on this page and enter the address of your YouTrack, or go to <b>Administration &gt; Apps</b> in YouTrack and choose <b>Add app… &gt; Browse JetBrains Marketplace…</b>.</li>
+<li><b>Enter the token.</b> In <b>Administration &gt; Apps</b>, open <b>Design Links</b>, go to <b>Settings</b> and paste the token into <b>Figma access token</b> and click <b>Save</b>.</li>
+<li><b>Attach the app to your projects.</b> Go to <b>Projects</b>, click <b>Manage projects</b> and select the projects that should have the Designs panel. Designs can be linked only in these projects.</li>
+<li><b>Check the connection.</b> Open the <b>All designs</b> tab of a project. Project administrators see "Connected to Figma" and the name of the account there, or the reason why it does not work.</li>
+<li><b>Add the status field (optional).</b> Add a custom field of the type enum (single value) with the name <b>Design status</b> to the project. Then open the <b>All designs</b> tab and click <b>Add missing values</b>: the app adds Linked, Ready for dev and Completed. For an issue with several designs, the field shows Ready for dev if one of them is ready, otherwise Completed if one of them is completed.</li>
+<li><b>Show issues in Figma (optional).</b> In the settings of the app, turn on <b>Show the issue in Figma</b>. The ID, the summary and the address of each linked issue then appear in the Dev resources of the design, and the plugin for Figma can list them. Everybody who can open the file sees them. Issues with restricted visibility appear without their summary.</li>
+</ol>
+<h3>Link a design</h3>
+<ol start="8">
+<li><b>Copy the link in Figma.</b> Select a frame or a section, or nothing at all for the current page, and choose <b>Share &gt; Copy link</b>. To link the whole file, delete the question mark and everything after it from the link.</li>
+<li><b>Paste it into the issue.</b> In the <b>Designs</b> panel, click <b>Add design</b>, paste the link and click <b>Link</b>. The design appears at once; its name and preview follow after a few seconds. You can also just write the link in the description or in a comment. That works for people with the permission <b>Update Issue</b>. A link in the description of a new issue appears in the panel after the issue is created and opened. Links in comments that not everybody can read stay out of the panel.</li>
+<li><b>Look at the design.</b> Click the preview to open the viewer. Scroll to zoom and drag to move. For a link to a file, a page or a section, the list on the side shows its frames.</li>
+</ol>
+<h3>Everyday tasks</h3>
+<ul>
+<li><b>Get the latest state at once:</b> click <b>Sync</b> in the panel. Without it, the app checks the designs every 10 minutes and when somebody who can edit the issue opens it.</li>
+<li><b>Show the live file:</b> open the menu of a design and choose <b>Add live view as a comment</b>. YouTrack shows Figma's live view in the comment. People need access to the file in Figma.</li>
+<li><b>Remove a design:</b> open its menu and choose <b>Remove</b>. Its entry in Figma's Dev resources goes, too. When Figma does not answer, the app deletes the entry later.</li>
+<li><b>Find designs:</b> the <b>All designs</b> tab of the project lists all linked designs. To find issues, search for <code>Design status: {Ready for dev}</code>.</li>
+<li><b>Tell the team when a design is ready:</b> in the settings of the app, turn on the comments, or enter a command such as <code>State Open</code>. It runs on unresolved issues when a design becomes ready for development, with the rights of YouTrack's workflow account.</li>
+</ul>
+<h3>Work from Figma</h3>
+<p><b>Issue Links for YouTrack</b> is the free plugin for Figma that belongs to the app.</p>
+<ul>
+<li><b>Connect it:</b> start the plugin in a design file, paste the address of any page of your YouTrack and, if the plugin asks for it, the link to the file (<b>Share &gt; Copy link</b>). Both are saved in the file, so colleagues only have to confirm them.</li>
+<li><b>Create an issue:</b> select one or more layers and click <b>Create issue</b>. YouTrack opens in your browser with the name and the link of the design filled in. The design appears in the panel after you create the issue, if you have the permission <b>Update Issue</b>.</li>
+<li><b>Link to an issue:</b> click <b>Link to issue</b> and choose the issue in YouTrack. YouTrack asks once whether the app may make the change; <b>Approve and don't ask again</b> answers it for good.</li>
+<li><b>See linked issues:</b> the plugin lists the issues of the selected layer, or of the page when nothing is selected. It reads them from the Dev resources, so <b>Show the issue in Figma</b> must be on (step 7).</li>
+</ul>
+<h3>YouTrack Server</h3>
+<ul>
+<li><b>Firewall:</b> the server must reach <code>api.figma.com</code> on port 443. Nothing has to be opened from the outside.</li>
+<li><b>Proxy:</b> add <code>-Dhttps.proxyHost=…</code> and <code>-Dhttps.proxyPort=…</code> to <code>conf/youtrack.jvmoptions</code> and restart YouTrack.</li>
+<li><b>Certificates:</b> if your proxy opens HTTPS traffic with its own certificate, import it under <b>Administration &gt; Server Settings &gt; SSL Certificates</b>.</li>
+<li><b>Base URL:</b> it must be the address that people open in their browser. The links in Figma are made from it.</li>
+<li><b>Previews:</b> browsers load the pictures directly from Figma. On computers without internet access the pictures are missing; everything else works.</li>
+</ul>
+<h3>When something does not work</h3>
+<ul>
+<li><b>"The app has no Figma access token yet":</b> enter the token in the settings of the app (step 3).</li>
+<li><b>"Figma refused the access token of the app":</b> the token expired, was revoked or lacks a scope. Personal access tokens expire after 90 days at the latest. Create a new one and enter it in the settings.</li>
+<li><b>"The Figma account of the app has no access to this file":</b> share the file with the account of the token and click <b>Sync</b>. Until then the design stays linked without a preview.</li>
+<li><b>"Figma limits the number of requests":</b> the app waits until the time that Figma names and then continues by itself.</li>
+<li><b>"The YouTrack server cannot reach api.figma.com":</b> see "YouTrack Server" above. The All designs tab says whether it is the address, the certificate or a proxy, and the log of the app has the details.</li>
+<li><b>No issue in Figma's Dev resources:</b> check that <b>Show the issue in Figma</b> is on and that the base URL of YouTrack is not <code>localhost</code>. The account of the token must be able to edit the file, and the scope <code>file_dev_resources:write</code> is needed. Click <b>Sync</b> to try again.</li>
+</ul>
+<h3>Before you remove the app</h3>
+<p>The linked designs are stored in the app's own data and are deleted with the app. Links in descriptions and comments stay. Entries in Figma's Dev resources would stay, too: turn off <b>Show the issue in Figma</b> first, and the app deletes its entries, checking each file as usual. For resolved issues that takes up to a day. Revoke the access token in Figma afterwards.</p>

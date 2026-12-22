@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json.schemastore.org/youtrack-app.json",
+  "name": "design-links",
+  "title": "Design Links",
+  "description": "Link Figma designs to issues and see them where the work happens. Paste a link to a design in the Designs panel of an issue, in its description or in a comment: the issue shows a preview, when the design changed last, and whether it is ready for development. Open a design in the viewer to zoom, pan and go through its frames without leaving YouTrack, or add a live view of the design to the issue as a comment. The app keeps names, previews and statuses up to date. It can add a link to the issue to the Dev resources of the design in Figma, set a custom field, add a comment or run a command when a design becomes ready for development. The All designs tab of a project lists all linked designs. With Issue Links for YouTrack, a plugin for the Figma editor, designers create issues and link designs without leaving their file. The YouTrack server sends requests only to api.figma.com, with the access token that an administrator enters in the settings. Browsers load previews and the live view from the servers of Figma.",
+  "version": "1.0.0",
+  "minYouTrackVersion": "2026.2.0",
+  "changeNotes": "1.0.0: First version.",
+  "vendor": {
+    "name": "Codeo"
+  },
+  "url": "https://github.com/codeo-engineering/YouTrack-DesignLinks",
+  "icon": "icon.svg",
+  "iconDark": "icon-dark.svg",
+  "widgets": [
+    {
+      "key": "designs",
+      "name": "Designs",
+      "description": "Figma designs linked to the issue, with previews and status.",
+      "extensionPoint": "ISSUE_ABOVE_ACTIVITY_STREAM",
+      "indexPath": "designs/index.html",
+      "permissions": ["READ_ISSUE"]
+    },
+    {
+      "key": "project-designs",
+      "name": "All designs",
+      "description": "All Figma designs linked to issues of the project.",
+      "extensionPoint": "PROJECT_TAB",
+      "indexPath": "project/index.html",
+      "permissions": ["READ_ISSUE"]
+    },
+    {
+      "key": "link-design",
+      "name": "Link Figma designs",
+      "description": "Links designs from Figma to an issue. The plugin Issue Links for YouTrack opens this page.",
+      "extensionPoint": "MAIN_MENU_ITEM",
+      "indexPath": "link/index.html",
+      "permissions": ["UPDATE_ISSUE"]
+    }
+  ]
+}

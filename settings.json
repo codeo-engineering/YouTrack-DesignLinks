@@ -1,0 +1,46 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "Design Links",
+  "properties": {
+    "figmaToken": {
+      "title": "Figma access token",
+      "description": "In Figma: Settings > Security > Personal access tokens. Scopes: file_content:read, file_metadata:read, file_dev_resources:read, file_dev_resources:write, current_user:read. On the Organization and Enterprise plans you can use a plan access token instead. Everybody who can read an issue sees previews of the designs linked to it, so use an account that can open only the files your YouTrack users may see. Personal access tokens expire after 90 days at the latest.",
+      "type": "string",
+      "format": "secret"
+    },
+    "autoLink": {
+      "title": "Link designs from descriptions and comments",
+      "description": "Links to Figma designs in descriptions and in comments that everybody can read are added to the Designs panel, if the person who writes them has the permission Update Issue.",
+      "type": "boolean",
+      "default": true
+    },
+    "backlinks": {
+      "title": "Show the issue in Figma",
+      "description": "Sends the ID, summary and address of the issue to Figma, where they appear in the Dev resources of the linked design. Everybody who can open the file sees them. Issues with restricted visibility appear without their summary. The account of the token must be able to edit the file. When you switch this off, the app deletes its entries. Before you delete an issue, remove its designs, otherwise the entry stays in Figma.",
+      "type": "boolean",
+      "default": false
+    },
+    "statusField": {
+      "title": "Custom field for the design status",
+      "description": "Name of a custom field of the project (type enum with a single value, or string). The app sets it to Linked, Ready for dev or Completed, so that you can search for it, show it on boards and use it in workflows. An enum field needs these three values; the All designs tab of the project can add them. Without such a field in the project nothing happens.",
+      "type": "string",
+      "default": "Design status"
+    },
+    "commentOnReady": {
+      "title": "Comment when a design is ready for development",
+      "type": "boolean",
+      "default": false
+    },
+    "commentOnChange": {
+      "title": "Comment when a design that is ready for development changes",
+      "type": "boolean",
+      "default": false
+    },
+    "readyCommand": {
+      "title": "Command when a design is ready for development",
+      "description": "A YouTrack command that is applied to unresolved issues, for example: State Open. It runs with the rights of the workflow account.",
+      "type": "string"
+    }
+  }
+}

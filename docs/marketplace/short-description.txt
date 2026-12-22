@@ -1,0 +1,1 @@
+Figma designs in YouTrack issues: previews, last changes and "Ready for dev" where the work happens. With a plugin for Figma that creates and links issues from the design file. For YouTrack Cloud and Server.
