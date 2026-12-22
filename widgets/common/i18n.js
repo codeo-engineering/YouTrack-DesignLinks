@@ -51,7 +51,7 @@ const TEXTS = {
     newIssue: 'Create a new issue', linkedTo: 'Linked to {id}', linkedPart: 'Linked {n} of {total} designs to {id}', wasLinked: 'Was linked already', another: 'Link to another issue',
     backToFigma: 'You can close this tab and go back to Figma. The issue appears in the Dev resources of the design.',
     onlyLink: 'You can close this tab and go back to Figma.', next: 'Continue',
-    err_noApp: 'The app Design Links is not switched on in the project {project}. A project administrator can add it in the settings of the project, under Apps.',
+    err_noApp: 'The app Design Links for Figma is not switched on in the project {project}. A project administrator can add it in the settings of the project, under Apps.',
     err_noEdit: 'You cannot change issues in the project {project}.',
     err_declined: 'YouTrack did not get your approval, so nothing was linked. Choose the issue again and approve the request.',
     newIssueLeft: 'A new issue gets only the first {n} of the {total} designs.'
@@ -92,7 +92,7 @@ const TEXTS = {
     newIssue: 'Yeni kayıt oluştur', linkedTo: '{id} kaydına bağlandı', linkedPart: '{total} tasarımdan {n} tanesi {id} kaydına bağlandı', wasLinked: 'Zaten bağlıydı', another: 'Başka bir kayda bağla',
     backToFigma: "Bu sekmeyi kapatıp Figma'ya dönebilirsiniz. Kayıt, tasarımın Dev resources listesinde görünür.",
     onlyLink: "Bu sekmeyi kapatıp Figma'ya dönebilirsiniz.", next: 'Devam et',
-    err_noApp: 'Design Links uygulaması {project} projesinde açık değil. Bir proje yöneticisi, proje ayarlarındaki Apps bölümünden ekleyebilir.',
+    err_noApp: 'Design Links for Figma uygulaması {project} projesinde açık değil. Bir proje yöneticisi, proje ayarlarındaki Apps bölümünden ekleyebilir.',
     err_noEdit: '{project} projesindeki kayıtları değiştiremezsiniz.',
     err_declined: "YouTrack onayınızı almadığı için hiçbir şey bağlanmadı. Kaydı yeniden seçip isteği onaylayın.",
     newIssueLeft: 'Yeni kayda {total} tasarımdan yalnız ilk {n} tanesi eklenir.'

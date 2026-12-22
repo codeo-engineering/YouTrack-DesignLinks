@@ -1,4 +1,4 @@
-# Design Links – özellik listesi
+# Design Links for Figma – özellik listesi
 
 Sürüm 1.0.0. Sınırlar koddan alındı. Panel, görüntüleyici, All designs sekmesi ve eklenti İngilizce ve Türkçedir; ayarlar sayfası ve uygulamanın yazdığı yorumlar İngilizcedir.
 

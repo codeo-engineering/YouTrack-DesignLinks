@@ -1,8 +1,8 @@
-# Design Links privacy statement
+# Design Links for Figma privacy statement
 
 Version 1.0. Last updated: December 22, 2026.
 
-This statement covers the YouTrack app Design Links and Issue Links for YouTrack, a plugin for Figma. Codeo is responsible for both; Figma and JetBrains are not.
+This statement covers the YouTrack app Design Links for Figma and Issue Links for YouTrack, a plugin for Figma. Codeo is responsible for both; Figma and JetBrains are not.
 
 ## Summary
 
@@ -56,4 +56,4 @@ Figma's privacy policy applies to the data that Figma receives.
 
 ## Contact
 
-For questions about this statement, contact Codeo at the email address shown on the vendor profile of Design Links on JetBrains Marketplace.
+For questions about this statement, contact Codeo at the email address shown on the vendor profile of Design Links for Figma on JetBrains Marketplace.

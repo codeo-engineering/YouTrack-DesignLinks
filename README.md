@@ -1,4 +1,4 @@
-# Design Links
+# Design Links for Figma
 
 A YouTrack app that links Figma designs to issues, modelled on Figma for Jira, and **Issue Links for YouTrack**, a plugin for Figma that creates and links issues from Figma. Both work with YouTrack Cloud and YouTrack Server, from version 2026.2. Setup and a comparison in Turkish: [docs/KURULUM.md](docs/KURULUM.md).
 
