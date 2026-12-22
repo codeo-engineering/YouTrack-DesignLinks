@@ -1,0 +1,74 @@
+/*
+ * Copyright 2026 Codeo
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+.fd-head { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.fd-head h2 { font-size: 14px; line-height: 20px; font-weight: 600; }
+.fd-space { flex: 1; }
+.fd-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.fd-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fd-form { margin-top: 8px; }
+.fd-form label { display: block; margin-bottom: 2px; }
+.fd-form .fd-input { flex: 1 1 260px; }
+
+.fd-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 8px 0 0; padding: 0; list-style: none; }
+.fd-card { position: relative; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--ring-borders-color); border-radius: 6px; }
+.fd-thumb { display: block; width: 100%; height: 132px; padding: 8px; border: 0; border-bottom: 1px solid var(--ring-line-color); border-radius: 5px 5px 0 0; background: var(--ring-sidebar-background-color); cursor: zoom-in; }
+.fd-thumb:hover { background: var(--ring-hover-background-color); }
+.fd-card-text { padding: 6px 4px 8px 10px; }
+.fd-card-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.fd-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: var(--ring-text-color); }
+.fd-badges { display: flex; flex-wrap: wrap; gap: 4px; }
+.fd-badges:not(:empty) { margin-top: 4px; }
+
+/* inside the card, so the frame of the widget never cuts it off */
+.fd-menu { display: flex; flex-direction: column; padding: 4px 0; border-top: 1px solid var(--ring-line-color); }
+.fd-menu button { padding: 4px 10px; border: 0; background: none; text-align: start; cursor: pointer; }
+.fd-menu button:hover, .fd-menu button:focus-visible { background: var(--ring-hover-background-color); outline-offset: -2px; }
+.fd-ask { padding: 8px 10px; border-top: 1px solid var(--ring-line-color); }
+.fd-ask p { margin-bottom: 8px; }
+
+.fd-modal, .fd-modal body, .fd-modal .fd-root { height: 100%; }
+.fd-modal .fd-root { padding: 0; }
+.fd-viewer { display: flex; flex-direction: column; height: 100vh; min-height: 480px; background: var(--ring-content-background-color); }
+.fd-viewer-head { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 12px; border-bottom: 1px solid var(--ring-line-color); }
+.fd-viewer-head > * { flex: none; }
+.fd-viewer-head > .fd-cut { flex: 0 1 auto; min-width: 0; }
+.fd-viewer-head > .fd-muted.fd-cut { flex-shrink: 1000; } /* the name of the design needs the room first */
+.fd-viewer-head > .fd-space { flex: 1 1 0; }
+.fd-viewer-head .fd-button:hover { text-decoration: none; }
+.fd-zoom-level { min-width: 40px; text-align: center; font-variant-numeric: tabular-nums; }
+.fd-viewer-body { display: flex; flex: 1; min-height: 0; }
+.fd-frames { width: 184px; flex: none; overflow-y: auto; padding: 8px; border-inline-end: 1px solid var(--ring-line-color); }
+.fd-frames[hidden] { display: none; }
+.fd-frames button { display: block; width: 100%; margin-bottom: 4px; padding: 6px; border: 0; border-radius: 4px; background: none; text-align: start; cursor: pointer; }
+.fd-frames button > .fd-cut { display: block; }
+.fd-frames button:hover { background: var(--ring-hover-background-color); }
+.fd-frames button[aria-current="true"] { background: var(--ring-selected-background-color); }
+.fd-frame-picture { display: block; height: 84px; }
+.fd-frame-picture:empty { height: 0; }
+.fd-page { margin: 4px 6px; }
+.fd-stage { position: relative; flex: 1; min-width: 0; overflow: hidden; background: var(--ring-sidebar-background-color); cursor: grab; touch-action: none; }
+.fd-stage:focus-visible { outline-offset: -2px; }
+.fd-dragging { cursor: grabbing; }
+.fd-stage img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; user-select: none; }
+.fd-stage img[hidden] { display: none; }
+.fd-stage-message { position: absolute; inset: auto 0 12px; width: fit-content; max-width: 80%; margin: 0 auto; padding: 4px 10px; border-radius: 4px; background: var(--ring-content-background-color); }
+.fd-stage-message[hidden] { display: none; }
+
+@media (max-width: 560px) {
+  .fd-cards { grid-template-columns: 1fr; }
+  .fd-viewer-head { flex-wrap: wrap; }
+  .fd-frames { width: 120px; }
+}

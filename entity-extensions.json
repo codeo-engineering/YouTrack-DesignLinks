@@ -1,0 +1,18 @@
+{
+  "entityTypeExtensions": [
+    {
+      "entityType": "Issue",
+      "properties": {
+        "fdDesigns": { "type": "string" },
+        "fdLinked": { "type": "string" }
+      }
+    },
+    {
+      "entityType": "Project",
+      "properties": {
+        "fdPause": { "type": "string" },
+        "fdChecks": { "type": "string" }
+      }
+    }
+  ]
+}

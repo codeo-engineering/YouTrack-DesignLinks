@@ -1,0 +1,40 @@
+<h4>Does everybody need a Figma account?</h4>
+<p>No. Only the account behind the access token. Everybody who can read an issue sees the previews, names and statuses of its designs in YouTrack. For Figma's live view in a comment, and to open the file in Figma, people need access in Figma.</p>
+<h4>Who can see a design in YouTrack?</h4>
+<p>Everybody who can read the issue. The app uses one Figma account for all, so the access rights of the reader in Figma do not matter. Use an account that can open only the files your YouTrack users may see. A link to a single frame shows only this frame. The other frames are shown only for links to a file, a page or a section.</p>
+<h4>Who can link and remove designs?</h4>
+<p>Everybody who has the permission <b>Update Issue</b> in the project. Links to designs that these people write in the description or in a comment are added, too, if the setting <b>Link designs from descriptions and comments</b> is on. Reporters without this permission can write a link, but it does not appear in the panel.</p>
+<h4>Which links work?</h4>
+<p>Links to design files, prototypes, FigJam boards, Slides and Make files on figma.com, to a whole file, a page, a section or a frame. Names, previews and statuses come from Figma's API; not every kind of file has all of them.</p>
+<h4>How up to date are the designs?</h4>
+<p>The app checks the linked designs every 10 minutes, and when somebody who can edit the issue opens it. A new status usually arrives within 40 minutes, later in projects with many linked files, because Figma limits the number of requests. <b>Sync</b> gets it at once. Designs of resolved issues are checked once a day.</p>
+<h4>Why is there no live Figma file in the panel?</h4>
+<p>YouTrack shows apps in a protected frame in which Figma's embed stays empty. In comments and descriptions, YouTrack embeds Figma itself. So the panel has a viewer with pictures, and the live view goes into a comment.</p>
+<h4>Why does the name of the person sometimes not appear next to the last change?</h4>
+<p>Figma tells only who changed the file last. The app shows the name when that change is the one of the design, and leaves it out when somebody has changed another part of the file since.</p>
+<h4>What does "Ready for dev" mean?</h4>
+<p>It is the status that designers set in Figma's Dev Mode for a frame or a section. The app reads it and shows it in the issue, in the All designs tab and in the field "Design status".</p>
+<h4>An issue has several designs. What does the field "Design status" show?</h4>
+<p>"Ready for dev" if at least one design is ready. Otherwise "Completed" if at least one is completed, and "Linked" in all other cases. The panel shows the status of each design. The app writes the field when this status changes; if you choose another value by hand, it stays until the next change.</p>
+<h4>What does the app write to our Figma files?</h4>
+<p>Nothing, until you turn on <b>Show the issue in Figma</b>. Then it writes one entry in the Dev resources for each linked issue: its ID, summary and address. It appears in Dev Mode next to the design. Issues with restricted visibility appear without their summary. When you turn the setting off, the app deletes its entries. It never changes the design itself.</p>
+<h4>What data leaves our YouTrack?</h4>
+<p>Only what Figma needs: the keys of the linked files and frames, and, if you turn on <b>Show the issue in Figma</b>, the ID, the summary and the address of the linked issues. The YouTrack server sends requests only to <code>api.figma.com</code>. Browsers load previews and the live view from Figma's servers. The vendor receives nothing.</p>
+<h4>Is the access token safe?</h4>
+<p>It is a secret setting: YouTrack does not show it again and does not give it to browsers. The app sends it only to <code>api.figma.com</code>. Give it only the five scopes that Getting Started lists, and revoke it in Figma when you remove the app.</p>
+<h4>Why does the token stop working after some time?</h4>
+<p>Figma lets personal access tokens expire after 90 days at the latest. The panel then says that Figma refused the token. Create a new one and enter it in the settings; the linked designs stay.</p>
+<h4>Can projects use different Figma accounts?</h4>
+<p>Yes. Enter a token in the settings of the app for the project. It replaces the one of the whole YouTrack there.</p>
+<h4>Does it work with YouTrack Server?</h4>
+<p>Yes, with version 2026.2 or later. The server must reach <code>api.figma.com</code> over HTTPS, through a proxy if you have one. Nothing has to be opened from the outside, so a server behind a VPN works.</p>
+<h4>Do we need the plugin for Figma?</h4>
+<p>No. The app works without it. The plugin is for designers who want to create and link issues without leaving their file for long. The plugin does not work without the app.</p>
+<h4>What does the plugin send?</h4>
+<p>Nothing by itself: its manifest allows no network requests. It opens YouTrack in your browser and puts the names and links of the selected layers into the address. The address of your YouTrack is stored in the Figma file, so that colleagues only have to confirm it. An address that somebody else stored in a file is never used before you agree.</p>
+<h4>What is "Issue Links for YouTrack" allowed to do in Figma?</h4>
+<p>It reads the selection, the names of layers and the Dev resources of the file, and it stores its settings. It changes no layers.</p>
+<h4>Does it replace Figma for Jira?</h4>
+<p>It brings the same ideas to YouTrack: designs in the issue, "Ready for dev", the issue in Dev Mode and a plugin. It is an independent app and shares no code or service with Figma for Jira.</p>
+<h4>What does it cost?</h4>
+<p>Nothing. The app and the plugin are free and open source under the Apache License 2.0.</p>

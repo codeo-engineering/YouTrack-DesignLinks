@@ -1,0 +1,9 @@
+dist/
+release/
+dist-figma-plugin/
+dist-server-2025/
+*.zip
+__pycache__/
+widgets/common/figma-core.js
+dev/out/
+.claude/

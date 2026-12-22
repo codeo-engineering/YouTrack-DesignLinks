@@ -1,0 +1,52 @@
+<p>Figma designs right in your YouTrack issues. See the preview of a design, when it changed last, and whether it is ready for development, without leaving the issue.</p>
+<p>A link to a design says little: is this the current version, and can we start? With this app, paste a Figma link into an issue and the issue shows the picture, the name, the last change and the status from Figma's Dev Mode. The app keeps them up to date.</p>
+
+<h2>In the issue</h2>
+<ul>
+<li><b>Designs panel.</b> Every linked design has a preview, its name and file, the time of the last change, the name of the person if Figma tells it, and the status "Ready for dev" or "Completed". "Updated" marks designs that changed since you last looked at the issue.</li>
+<li><b>Paste a link anywhere.</b> Use the panel, or just write the link in the description or in a comment: when you may update issues, the app adds the design to the panel. Links to files, pages, sections, single frames and prototypes work.</li>
+<li><b>Viewer.</b> Click a preview to see the design in a large window. Zoom, drag, and go through the frames of a linked file, page or section.</li>
+<li><b>Live view.</b> Add Figma's own live view to the issue as a comment, with one click.</li>
+</ul>
+
+<h2>In the project</h2>
+<ul>
+<li><b>All designs tab.</b> Every design that is linked in the project, with search and a filter for the status.</li>
+<li><b>Design status field.</b> Add an enum field named "Design status" and the app sets it to Linked, Ready for dev or Completed. Search for it, show it on agile boards and use it in your workflows.</li>
+<li><b>Automation.</b> When a design becomes ready for development, the app can add a comment and run a YouTrack command, for example <code>State Open</code>. It can also comment when a design changes after that. All of this is off until you turn it on.</li>
+</ul>
+
+<h2>In Figma</h2>
+<ul>
+<li><b>The issue next to the design.</b> Turn on <b>Show the issue in Figma</b>, and each linked issue appears in the Dev resources of the design in Dev Mode. It is off until an administrator turns it on.</li>
+<li><b>A plugin for Figma.</b> With the free plugin <b>Issue Links for YouTrack</b>, designers create an issue from the selected layers, link them to an existing issue, and see which issues belong to a layer or a page. The plugin asks for no password and sends no requests: it opens YouTrack in the browser, where people are signed in.</li>
+</ul>
+
+<h2>Setup</h2>
+<p>An administrator enters a Figma access token once, for all projects or for a single one. Nobody else needs a Figma account to see the designs in YouTrack. Getting Started describes each step.</p>
+
+<h2>Privacy</h2>
+<ul>
+<li>Your YouTrack server sends requests only to <code>api.figma.com</code>, with the token that you enter. The app has no server of its own and no telemetry, and the vendor receives nothing.</li>
+<li>The access token is a secret setting of YouTrack. The app sends it only to Figma, never to a browser.</li>
+<li>Everybody who can read an issue sees the previews of its designs, also without access in Figma. Use a Figma account for the token that can open only the files your YouTrack users may see.</li>
+<li>Nothing about your issues goes to Figma, unless you turn on <b>Show the issue in Figma</b>. Then the app sends the ID, the summary and the address of each linked issue. Issues with restricted visibility appear without their summary.</li>
+</ul>
+
+<h2>Good to know</h2>
+<ul>
+<li>The app checks linked designs every 10 minutes, and when somebody who can edit the issue opens it. A new status usually arrives within 40 minutes, later in projects with many linked files; <b>Sync</b> gets it at once.</li>
+<li>Figma decides how many requests an account may make. The account of the token needs a Full or Dev seat: with a View seat, Figma allows only a few file requests a month.</li>
+<li>Personal access tokens of Figma expire after 90 days at the latest. The panel says so when it happens, and an administrator enters a new one.</li>
+<li>The viewer shows pictures, not the interactive file. YouTrack does not let apps embed Figma in their own panels, so the live view is a comment. People need access in Figma to see it.</li>
+<li>Browsers load the previews from Figma's servers. The address of a preview works for anybody who has it, until Figma lets it expire.</li>
+<li>Limits: 30 designs for each issue, 200 frames for each design in the viewer, and the 500 issues updated last in the All designs tab.</li>
+</ul>
+
+<h2>Requirements</h2>
+<p>YouTrack 2026.2 or later, Cloud or Server, and a Figma account for the access token. On YouTrack Server, the server must be able to reach <code>api.figma.com</code> over HTTPS; nothing has to be opened from the outside. The panel, the viewer, the All designs tab and the plugin are in English and Turkish; the settings and the automatic comments are in English. The app follows YouTrack's light and dark theme.</p>
+
+<p>For questions and bug reports, write to the vendor email address shown on this page.</p>
+
+<p>Developed by Oğuzhan Cengiz.</p>
+<p>Figma is a trademark of Figma, Inc. YouTrack is a trademark of JetBrains s.r.o. (www.jetbrains.com). Design Links is not made, affiliated with or endorsed by Figma or JetBrains.</p>
