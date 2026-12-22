@@ -49,3 +49,5 @@ Three limits of the platforms shaped the design:
 `python build.py` makes `design-links.zip` for JetBrains Marketplace, `design-links-server-2025.zip` for YouTrack Server 2025.3, `issue-links-for-youtrack.zip`, and the same plugin for Figma Community. `python dev/test.py` runs all tests in headless Edge or Chrome, `python dev/server.py` serves a fake YouTrack at `dev/host.html` and a fake Figma at `dev/figma.html`. No Node.js, no dependencies.
 
 Not made or endorsed by Figma, Inc. Apache License 2.0.
+
+The license does not cover the design "Grand Antalya" that is visible in the pictures under `docs/marketplace/screenshots`. All rights to it stay with its owner.
