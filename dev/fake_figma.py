@@ -11,11 +11,16 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
-"""Development only: the part of the Figma REST API that the app uses, for a real YouTrack without a Figma account.
+"""Development only: the part of the Figma REST API that the app uses, for a real YouTrack without a Figma account, and what
+Slack and a Teams workflow say to messages.
 
 python dev/fake_figma.py [port] [folder with <picture>.png]
-python dev/yt.py uploads a build of the app that asks this server instead of api.figma.com. POST /_do changes the
-designs, as a person in Figma would: {"touch": "5:3", "by": "Maya Patel", "picture": "payment", "status": "READY_FOR_DEV"}.
+python dev/yt.py uploads a build of the app that asks this server instead of api.figma.com and the other two. POST /_do changes
+the designs, as a person in Figma would: {"touch": "5:3", "by": "Maya Patel", "picture": "payment", "status": "READY_FOR_DEV"}. With
+"file" it does so only in the file with this key. It answers with all requests; messages are in "messages". The channel #nowhere does
+not exist, and #broken gives no answer. {"slow": 2} lets every answer take two seconds, so that scripts of the app run at the same time.
+{"say": {"file": key, "node": "5:3", "x": 10, "y": 20, "by": "Maya Patel", "text": "…"}} writes a comment, and {"comments": false} takes away the
+scope for them. test-token-2 is a second account, which opens only the file of the agency.
 """
 import json
 import os
@@ -26,7 +31,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8799
 PICTURES = os.path.abspath(sys.argv[2]) if len(sys.argv) > 2 else ''
-TOKEN = 'test-token'
+TOKEN, TOKEN2, SLACK_TOKEN, TEAMS_SIGNATURE = 'test-token', 'test-token-2', 'xoxb-test', 'test-signature'
 iso = lambda minutes: time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() - minutes * 60))
 
 
@@ -40,10 +45,30 @@ def frame(id_, name, w, h, picture, ago, status='', kind='FRAME', children=None)
     return node
 
 
+def layer(id_, name, x, y, w, h, note='', shows=(), **more):
+    """Something in a frame, best with an annotation: its words and the names of the properties that it shows."""
+    node = {'id': id_, 'name': name, 'type': 'FRAME', 'absoluteBoundingBox': {'x': x, 'y': y, 'width': w, 'height': h}, **more}
+    if note:
+        node['annotations'] = [{'label': note, 'properties': [{'type': one} for one in shows]}]
+    return node
+
+
+def fill(color):
+    return [{'type': 'SOLID', 'color': {**{c: int(color[i:i + 2], 16) / 255 for c, i in (('r', 1), ('g', 3), ('b', 5))}, 'a': 1}}]
+
+
+def comment(id_, by, ago, text, node=None, x=0, y=0, to=''):
+    return {'id': id_, 'parent_id': to, 'user': {'handle': by, 'img_url': '', 'id': '1'}, 'created_at': iso(ago), 'resolved_at': None, 'message': text,
+            'order_id': id_, 'client_meta': {'node_id': node, 'node_offset': {'x': x, 'y': y}} if node else None, 'reactions': []}
+
+
 FILES = {
-    'JuniperShopApp00000001': {'name': 'Juniper shop app', 'version': '100', 'last_touched_at': iso(125), 'by': 'Maya Patel', 'picture': 'payment-old', 'pages': [
+    'JuniperShopApp00000001': {'name': 'Juniper shop app', 'version': '100', 'last_touched_at': iso(125), 'by': 'Maya Patel', 'picture': 'payment-old', 'comments': [
+        comment('901', 'Jonas Weber', 190, 'Can people pay one part with a gift card?', '5:3', 250, 332),
+        comment('902', 'Maya Patel', 150, 'Yes. The rest goes to the saved card.', to='901')], 'pages': [
         {'id': '0:1', 'name': 'Checkout', 'type': 'CANVAS', 'children': [
-            frame('5:3', 'Payment', 390, 844, 'payment-old', 125), frame('5:4', 'Order summary', 390, 844, 'summary', 900, 'READY_FOR_DEV'),
+            frame('5:3', 'Payment', 390, 844, 'payment-old', 125, children=[
+                layer('5:31', 'Pay button', 20, 752, 350, 58, 'Stays at the bottom of the screen, also on small phones', ('height', 'fills', 'cornerRadius'), fills=fill('#207A57'), cornerRadius=14)]), frame('5:4', 'Order summary', 390, 844, 'summary', 900, 'READY_FOR_DEV'),
             frame('5:6', 'Order confirmed', 390, 844, 'confirmed', 35), frame('5:7', 'Empty cart', 390, 844, 'cart', 20),
             frame('7:1', 'Delivery', 1300, 900, 'delivery', 400, 'READY_FOR_DEV', 'SECTION',
                   [frame('7:2', 'Address', 390, 844, 'address', 400), frame('7:3', 'Time slot', 390, 844, 'slot', 460)])]},
@@ -52,9 +77,12 @@ FILES = {
         {'id': '0:1', 'name': 'Home', 'type': 'CANVAS', 'children': [
             frame('1:2', 'Home, desktop', 1440, 1024, 'home', 3000), frame('1:3', 'Home, phone', 390, 844, 'homephone', 3100)]}]},
     'BrandAssetsLocked00003': None,
+    'JuniperAgency000000004': {'name': 'Spring campaign', 'version': '3', 'last_touched_at': iso(700), 'by': 'Lena Berg', 'picture': 'home', 'second': True, 'pages': [
+        {'id': '0:1', 'name': 'Campaign', 'type': 'CANVAS', 'children': [frame('3:1', 'Landing page', 1440, 1024, 'home', 700)]}]},
 }
-dev, log = [], []
+dev, log, messages = [], [], []
 trouble = {}  # key of a file: [code, how often, seconds for Retry-After]
+pace = {'slow': 0, 'comments': True}
 
 
 def clean(node, depth):
@@ -70,20 +98,20 @@ def find(node, id_):
     return next((n for n in (find(c, id_) for c in node.get('children', [])) if n), None)
 
 
-def path(node, ids):
-    """depth=0 with ids: the parents of the nodes, and the nodes without children"""
+def path(node, ids, depth):
+    """The parents of the nodes, and the nodes with so many levels of children."""
     if node['id'] in ids:
-        return clean(node, 0)
-    children = [c for c in (path(c, ids) for c in node.get('children', [])) if c]
+        return clean(node, depth)
+    children = [c for c in (path(c, ids, depth) for c in node.get('children', [])) if c]
     return {**clean(node, 0), 'children': children} if children else None
 
 
 def answer(method, address, query, token, body):
-    if token != TOKEN:
+    if token not in (TOKEN, TOKEN2):
         return 403, {'status': 403, 'err': 'Invalid token'}
     parts = [unquote(p) for p in address.strip('/').split('/')][1:]
     if parts == ['me']:
-        return 200, {'id': '1', 'handle': 'YouTrack Bot', 'email': 'bot@example.com'}
+        return 200, {'id': '1', 'handle': 'YouTrack Bot' if token == TOKEN else 'Agency Bot', 'email': 'bot@example.com'}
     if parts == ['dev_resources']:
         r = body['dev_resources'][0]
         if method == 'PUT':
@@ -92,7 +120,7 @@ def answer(method, address, query, token, body):
                 return 200, {'links_updated': [], 'errors': [{'id': r['id'], 'error': 'Dev resource not found'}]}
             mine.update(r)
             return 200, {'links_updated': [r['id']], 'errors': []}
-        if any(d['url'] == r['url'] and d['node_id'] == r['node_id'] for d in dev):
+        if any(all(d[name] == r[name] for name in ('url', 'node_id', 'file_key')) for d in dev):
             return 200, {'links_created': [], 'errors': [{'error': 'Dev resource already exists'}]}
         dev.append({'id': 'dev%d' % time.time_ns(), **r})
         return 200, {'links_created': [dev[-1]], 'errors': []}
@@ -102,7 +130,7 @@ def answer(method, address, query, token, body):
     if trouble.get(key, [0, 0])[1] > 0:
         trouble[key][1] -= 1
         return trouble[key][0], {'status': trouble[key][0], 'err': 'Trouble', 'retry': trouble[key][2]}
-    if not file:
+    if not file or file.get('second', False) != (token == TOKEN2):
         return 403, {'status': 403, 'err': 'Forbidden'}
     root = {'id': '0:0', 'name': 'Document', 'type': 'DOCUMENT', 'children': file['pages']}
     ids = [i for i in query.get('ids', '').split(',') if i]
@@ -115,6 +143,10 @@ def answer(method, address, query, token, body):
                               'last_touched_by': {'handle': file['by']}, 'thumbnail_url': f"http://localhost:{PORT}/picture/{file['picture']}.png"}}
     if rest == ['nodes']:
         return 200, {'nodes': {i: {'document': clean(find(root, i), int(query.get('depth', 9)))} if find(root, i) else None for i in ids}}
+    if rest == ['comments']:
+        if not pace['comments']:
+            return 403, {'status': 403, 'err': 'Invalid scope(s): file_content:read. This endpoint requires the file_comments:read scope'}
+        return 200, {'comments': file.get('comments', [])}
     if rest == ['dev_resources']:
         return 200, {'dev_resources': [d for d in dev if d['file_key'] == key]}
     if rest[:1] == ['dev_resources'] and method == 'DELETE':
@@ -122,12 +154,25 @@ def answer(method, address, query, token, body):
         return 200, None
     if rest:
         return 404, {'status': 404, 'err': 'Not found'}
-    return 200, {'name': file['name'], 'document': (path(root, ids) or {'id': '0:0', 'children': []}) if ids else clean(root, int(query.get('depth', 9)))}
+    return 200, {'name': file['name'], 'document': (path(root, ids, int(query.get('depth', 9))) or {'id': '0:0', 'children': []}) if ids else clean(root, int(query.get('depth', 9)))}
+
+
+def message(address, query, headers, body):
+    # the app only wants to know whether the service is there again: no secret and no words
+    if not body:
+        time.sleep(pace['slow'])
+        return (200, {'ok': False, 'error': 'not_authed'}) if address == '/api/chat.postMessage' else (401, {'error': {'code': 'DirectApiAuthorizationRequired'}})
+    messages.append({'path': address, 'query': query, 'body': body, 'at': iso(0)})
+    time.sleep(pace['slow'])
+    if address == '/api/chat.postMessage':
+        problem = 'invalid_auth' if headers.get('Authorization') != 'Bearer ' + SLACK_TOKEN else {'#nowhere': 'channel_not_found'}.get(body['channel'])
+        return (503, None) if body['channel'] == '#broken' else (200, {'ok': False, 'error': problem} if problem else {'ok': True})
+    return (202, None) if query.get('sig') == TEAMS_SIGNATURE else (401, {'error': {'code': 'DirectApiAuthorizationRequired'}})
 
 
 def change(what):
-    for file in FILES.values():
-        node = file and find({'id': '0:0', 'children': file['pages']}, what.get('touch'))
+    for key, file in FILES.items():
+        node = file and what.get('file', key) == key and find({'id': '0:0', 'children': file['pages']}, what.get('touch'))
         if node:
             file['version'] = str(int(file['version']) + 1)
             file['last_touched_at'] = node['lastModified'] = iso(what.get('ago', 0))
@@ -136,13 +181,19 @@ def change(what):
             node['picture'] = what.get('picture', node.get('picture'))
             if 'status' in what:
                 node['devStatus'] = {'type': what['status']}
+    pace.update({name: what[name] for name in pace if name in what})
+    if 'say' in what:
+        one = what['say']
+        said = FILES[one['file']].setdefault('comments', [])
+        said.append(comment(str(910 + len(said)), one['by'], 0, one['text'], one['node'], one['x'], one['y'], one.get('to', '')))
     if 'trouble' in what:
         trouble.update(what['trouble'])
     if what.get('clear'):
         log.clear()
+        messages.clear()
     if what.get('forget'):
         dev.clear()
-    return {'dev': dev, 'log': log[-200:]}
+    return {'dev': dev, 'log': log[-200:], 'messages': messages[-50:]}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -157,8 +208,11 @@ class Handler(BaseHTTPRequestHandler):
             name = os.path.basename(url.path)
             full = os.path.join(PICTURES, name)
             code, body, kind = (200, open(full, 'rb').read(), 'image/png') if os.path.isfile(full) else (404, b'', 'text/plain')
+        elif url.path == '/api/chat.postMessage' or url.path.startswith('/workflows/'):
+            code, body = message(url.path, query, self.headers, json.loads(data))
         else:
-            log.append([self.command, self.path, data.decode('utf-8', 'replace'), dict(self.headers)])
+            log.append([self.command, self.path, data.decode('utf-8', 'replace'), dict(self.headers), iso(0)])
+            time.sleep(pace['slow'])
             code, body = answer(self.command, url.path, query, self.headers.get('X-Figma-Token'), json.loads(data) if data else None)
         out = body if isinstance(body, bytes) else b'' if body is None else json.dumps(body).encode()
         self.send_response(code)

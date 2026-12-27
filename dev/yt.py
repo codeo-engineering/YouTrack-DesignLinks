@@ -113,18 +113,28 @@ def wait():
 
 
 def test_zip(name='design-links-server-2025.zip'):
-    """The release ZIP with the address of the fake Figma and a rule that runs every minute. The server is 2025.3, so it gets the package for 2025.3."""
+    """The release ZIP with the address of dev/fake_figma.py in place of Figma, Slack and Teams, and with shorter times. The server is 2025.3, so it
+    gets the package for 2025.3."""
+    there = b'http://host.docker.internal:8799'
+    # file: [(what, new, how often)]
+    changes = {
+        # and every minute is one in which the designs of a project are checked
+        'figma-api.js': [(rb'https://api\.figma\.com', there, 1), (rb'EVERY_MINUTES = 5;', b'EVERY_MINUTES = 1;', 1)],
+        'messages.js': [(rb"SLACK = 'https://slack\.com'", b"SLACK = '" + there + b"'", 1),
+                        (rb'https:\\/\\/\[a-z0-9-\]\+.*?\(\?::443\)\?', re.escape(there).replace(b'/', b'\\/').replace(b'\\-', b'-'), 1)],
+        # files of resolved issues are old after a few seconds
+        'sync.js': [(rb'RESOLVED_AGE_MS = [\w *]+;', b'RESOLVED_AGE_MS = 5000;', 1)],
+        # a change counts after a minute without another one
+        'automation.js': [(rb'15 \* MINUTE_MS', b'MINUTE_MS', 2)],
+    }
     source, target = os.path.join(ROOT, name), os.path.join(FOLDER, 'test.zip')
     with zipfile.ZipFile(source) as a, zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as b:
         for name in a.namelist():
             data = a.read(name)
-            if name == 'figma-api.js':
-                data, n = re.subn(rb"https://api\.figma\.com", b'http://host.docker.internal:8799', data)
-                assert n == 1
-            if name == 'sync.js':  # every minute instead of every 10 minutes, and files are old after a few seconds
-                data, n = re.subn(rb"cron: '0 0/10 \* \* \* \?'", b"cron: '0 * * * * ?'", data)
-                data, m = re.subn(rb"AGE_MS = (?:8 \* 60|30 \* 60|24 \* 3600) \* 1000", b'AGE_MS = 5000', data)
-                assert (n, m) == (1, 3), (n, m)
+            for old, new, count in changes.get(name, []):
+                data, n = re.subn(old, lambda m, new=new: new, data)
+                if n != count:
+                    raise SystemExit(f'{name}: {old} was found {n} times')
             b.writestr(name, data)
     return target
 

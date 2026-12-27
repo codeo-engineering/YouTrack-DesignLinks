@@ -1,0 +1,89 @@
+/*
+ * Copyright 2026 Codeo
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+.fd-modal, .fd-modal body, .fd-modal .fd-root { height: 100%; }
+.fd-modal #app { max-width: none; padding: 0; }
+.fd-viewer { display: flex; flex-direction: column; height: 100vh; min-height: 480px; background: var(--ring-content-background-color); }
+.fd-viewer-head { display: flex; align-items: center; gap: 4px 8px; padding: 6px 12px; border-bottom: 1px solid var(--ring-line-color); }
+.fd-viewer-name, .fd-viewer-tools { display: flex; align-items: center; gap: 4px 8px; min-width: 0; }
+.fd-viewer-name { flex: 1 1 0; }
+.fd-viewer-tools { flex: none; }
+.fd-viewer-name > *, .fd-viewer-tools > *, .fd-viewer-close { flex: none; }
+.fd-viewer-name > .fd-cut { flex: 0 1 auto; min-width: 0; }
+.fd-viewer-name > .fd-muted.fd-cut { flex-shrink: 1000; } /* the name of the design needs the room first */
+.fd-viewer-head .fd-button:hover { text-decoration: none; }
+.fd-viewer-head [hidden] { display: none; }
+.fd-viewer-note { padding: 4px 12px; border-bottom: 1px solid var(--ring-line-color); overflow-wrap: anywhere; }
+.fd-zoom-level { min-width: 44px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; text-align: center; font-variant-numeric: tabular-nums; cursor: pointer; }
+.fd-zoom-level:hover { background: var(--ring-hover-background-color); }
+.fd-viewer-body { display: flex; flex: 1; min-height: 0; }
+.fd-frames { width: 184px; flex: none; overflow-y: auto; padding: 8px; border-inline-end: 1px solid var(--ring-line-color); }
+.fd-frames[hidden] { display: none; }
+.fd-frames button { display: block; width: 100%; margin-bottom: 4px; padding: 6px; border: 0; border-radius: 4px; background: none; text-align: start; cursor: pointer; }
+.fd-frames button > .fd-cut { display: block; }
+.fd-frames button:hover { background: var(--ring-hover-background-color); }
+.fd-frames button[aria-current="true"] { background: var(--ring-selected-background-color); }
+.fd-frame-picture { display: block; height: 84px; }
+.fd-frame-picture:empty { height: 0; }
+.fd-page { margin: 4px 6px; }
+.fd-stage { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: var(--ring-sidebar-background-color); cursor: grab; touch-action: none; }
+.fd-stage:focus-visible { outline-offset: -2px; }
+.fd-dragging { cursor: grabbing; }
+.fd-stage img { position: absolute; top: 0; left: 0; max-width: none; transform-origin: 0 0; user-select: none; }
+.fd-stage img[hidden] { display: none; }
+.fd-stage-message { position: absolute; inset: auto 0 12px; width: fit-content; max-width: 80%; margin: 0 auto; padding: 4px 10px; border-radius: 4px; background: var(--ring-content-background-color); }
+.fd-stage-message[hidden] { display: none; }
+
+/* what people have written in Figma. A pin of a comment stands on its place, the one of an annotation at the corner of its layer */
+.fd-pins { position: absolute; top: 0; left: 0; }
+.fd-pin, .fd-pin-number { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 2px solid #fff; border-radius: 12px 12px 12px 2px; background: #1a73e8; color: #fff; font-size: 11px; line-height: 1; font-weight: 600; cursor: pointer; }
+.fd-pin { position: absolute; top: -24px; left: 0; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.fd-pin-note { border-radius: 4px; background: #0b7a4b; }
+.fd-pin.fd-pin-note { top: -12px; left: -12px; }
+.fd-pin.fd-selected { z-index: 1; outline: 3px solid var(--ring-border-hover-color, #3574f0); }
+.fd-pin-number { flex: none; }
+.fd-pin-number:disabled { opacity: .55; cursor: default; }
+.fd-remarks { position: relative; width: 280px; flex: none; overflow-y: auto; padding: 8px 12px 16px; border-inline-start: 1px solid var(--ring-line-color); }
+.fd-remarks[hidden] { display: none; }
+.fd-remarks h3 { margin: 4px 0; font-size: 13px; font-weight: 600; }
+.fd-remarks section + section { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--ring-line-color); }
+.fd-remarks ol, .fd-remarks ul { margin: 0; padding: 0; list-style: none; }
+.fd-remarks-tools { position: absolute; top: 6px; inset-inline-end: 8px; display: flex; }
+.fd-remark { display: flex; gap: 8px; margin: 0 -6px; padding: 6px; border-radius: 4px; }
+.fd-remark > div { flex: 1; min-width: 0; }
+.fd-remark.fd-selected { background: var(--ring-selected-background-color); }
+.fd-remark p { white-space: pre-line; overflow-wrap: anywhere; }
+.fd-remark-head { display: flex; flex-wrap: wrap; gap: 0 8px; overflow-wrap: anywhere; }
+.fd-remarks .fd-replies { padding-inline-start: 8px; border-inline-start: 2px solid var(--ring-line-color); }
+.fd-replies li { margin: 6px 0; }
+.fd-remark dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 8px; margin: 2px 0 0; }
+.fd-remark dd { margin: 0; overflow-wrap: anywhere; }
+
+/* the signs alone when there is no room for the words */
+@media (max-width: 1200px) {
+  .fd-viewer-tools .fd-button:not(.fd-button-main) > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* the window that YouTrack opens is 600 pixels wide */
+@media (max-width: 760px) {
+  .fd-viewer-head { flex-wrap: wrap; }
+  .fd-viewer-tools { order: 1; flex: 1 1 100%; justify-content: center; }
+  .fd-viewer-tools .fd-button { padding: 0 7px; }
+  .fd-viewer-body { display: grid; grid-template: minmax(0, 1fr) auto / auto minmax(0, 1fr); }
+  .fd-frames { width: 132px; }
+  .fd-frame-picture { height: 64px; }
+  .fd-stage { grid-column: 2; }
+  .fd-remarks { grid-column: 1 / -1; width: auto; max-height: 40vh; border: 0; border-top: 1px solid var(--ring-line-color); }
+}

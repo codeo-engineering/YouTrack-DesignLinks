@@ -14,8 +14,10 @@
  * limitations under the License.
  */
 /**
- * Development only: shows a widget the way YouTrack does. host.html?widget=designs|project&lang=tr&dark=1&sandbox=1
- * sandbox=1 uses the flags that YouTrack sets; without it the tests can look into the frame.
+ * Development only: shows a widget the way YouTrack does. host.html?widget=designs|preview|project|link&lang=tr&dark=1&sandbox=1
+ * sandbox=1 uses the flags that YouTrack sets; without it the tests can look into the frame. server2025=1 takes the package for
+ * YouTrack Server 2025.3, which does not tell a page its address. aged=5: the designs were checked five minutes ago. hidden=1: the tab is not
+ * the one that people see. hurry=20: the timers of the widget are so many times faster.
  */
 import { createWorld } from './world.js';
 
@@ -25,14 +27,21 @@ const dark = query.has('dark');
 const base = location.origin;
 const main = document.querySelector('main');
 document.body.classList.toggle('dark', dark);
+document.body.classList.toggle('narrow', query.has('narrow'));
 
 const world = (window.world = await createWorld(base, query.has('server2025')));
-if (query.has('reader')) world.permissions = ['READ_ISSUE'];
+if (query.has('reader')) world.permissions = ['READ_ISSUE', 'UPDATE_PROFILE'];
 if (query.has('notoken')) world.settings.figmaToken = null;
+if (query.has('nocomments')) world.figma.noComments = true;
+if (query.has('second')) world.settings.figmaToken2 = { secret: query.get('second') || 'second-token' };
 if (query.has('base')) world.base = query.get('base');
 if (query.has('declines')) world.declines = true;
 if (query.has('detached')) world.detached = true;
 if (query.has('noanswer')) world.figma.noAnswer = 'PKIX path building failed';
+if (query.has('noscope')) {
+  const normal = world.figma.request;
+  world.figma.request = (method, ...more) => (method === 'GET' ? normal(method, ...more) : { code: 403, body: { status: 403, err: 'Invalid scope(s): file_content:read' } });
+}
 const issue = world.addIssue('SHOP-42', 'Pay with a saved card');
 if (!query.has('empty')) {
   const link = (entity, url) => { world.request(entity, 'backend/designs/link', { method: 'POST', body: { url } }); world.flush(); };
@@ -47,13 +56,23 @@ if (!query.has('empty')) {
   link(other, shop + '?node-id=9-1');
   const done = world.addIssue('SHOP-12', 'New home page', { isResolved: true });
   link(done, 'https://www.figma.com/design/WebsiteKey00000000000002/Website-2027?node-id=1-2');
+  world.request(done, 'backend/designs/edit', { method: 'POST', body: { id: 'WebsiteKey00000000000002/1:2', note: 'Only two columns on phones' } });
   world.permissions = granted;
+}
+if (query.has('aged')) world.age(issue, Number(query.get('aged')));
+if (query.has('bare')) world.addIssue('SHOP-50', 'Nothing here');
+if (query.has('rules')) {
+  world.settings.slackToken = { secret: 'xoxb-1' };
+  [{ when: 'linked', do: 'tag', tag: 'Design' }, { when: 'ready', only: { field: 'Priority', value: 'Major' }, do: 'field', field: 'State', value: 'Open' }, { when: 'changed', do: 'slack', channel: '#design', lang: 'tr' },
+    { when: 'pull', do: 'teams', on: false }].forEach((rule) => world.request(world.project, 'backend/project/rules', { method: 'POST', body: { tagged: true, ...rule } }));
+  world.project.extensionProperties.fdRuleLog = JSON.stringify(Object.fromEntries(JSON.parse(world.project.extensionProperties.fdRules).rules.slice(0, 2).map((rule, i) => [rule.id, { at: Date.now() - (i * 50 + 7) * 60000, issue: 'SHOP-37', problem: ['', 'refused'][i] }])));
 }
 // from now on every answer of Figma takes a moment
 world.wait = Number(query.get('figma')) || 60;
 
 const entity = widget === 'project' ? world.project : issue;
-const storage = { seen: JSON.stringify({ 'SHOP-42|ShopAppKey0000000000001/5:3': [1, Date.now()] }) };
+// the first design has changed since the last visit
+if (!query.has('empty')) world.people.nora.extensionProperties.fdSeen = JSON.stringify([['SHOP-42', { 'ShopAppKey0000000000001/5:3': 1 }]]);
 const frame = document.createElement('iframe');
 if (query.has('sandbox')) frame.setAttribute('sandbox', 'allow-scripts allow-downloads allow-top-navigation allow-popups allow-popups-to-escape-sandbox');
 frame.allow = 'clipboard-write';
@@ -67,14 +86,25 @@ const appLocation = () => {
   new URLSearchParams(query.get('at') || '').forEach((value, name) => { if (name.startsWith('app_')) params.append(name.slice(4), value); });
   return { pathname: '', search: params.toString(), hash: '' };
 };
+world.asked = [];
+/** Keeps what the widget asks YouTrack for, and what YouTrack refuses. */
+async function asked(path, init, run) {
+  const one = { method: (init && init.method) || 'GET', path, body: init && init.body };
+  world.asked.push(one);
+  await wait((path.endsWith('project/status') && Number(query.get('slow'))) || Number(query.get('delay')) || 40);
+  try {
+    return run();
+  } catch (e) {
+    one.problem = e.status || 500;
+    throw e;
+  }
+}
 const methods = {
-  fetchApp: async (path, init) => { await wait(Number(query.get('delay')) || 40); return world.request(entity, path, init); },
-  fetchYouTrack: async (path, init) => { await wait(Number(query.get('delay')) || 40); return world.rest(path, init); },
+  fetchApp: (path, init) => asked(path, init, () => world.request(entity, path, query.has('guest') ? { ...init, as: 'guest' } : init)),
+  fetchYouTrack: (path, init) => asked(path, init, () => world.rest(path, init)),
   getAppLocation: appLocation,
   enterModalMode: () => setModal(true),
-  exitModalMode: () => setModal(false),
-  getItem: (key) => storage[key] ?? null,
-  setItem: (key, value) => { storage[key] = value; }
+  exitModalMode: () => setModal(false)
 };
 window.addEventListener('message', async ({ data, source }) => {
   if (source !== frame.contentWindow) return;
@@ -90,6 +120,8 @@ window.addEventListener('message', async ({ data, source }) => {
 
 const boot = `
   const waiting = {}; let n = 0; let plugin = {};
+  ${query.has('hidden') ? "window.isHidden = true; Object.defineProperty(document, 'hidden', { get: () => window.isHidden });" : ''}
+  ${query.has('hurry') ? `['setTimeout', 'setInterval'].forEach((name) => { const set = window[name]; window[name] = (run, ms) => set(run, ms / ${Number(query.get('hurry'))}); });` : ''}
   const ask = (method) => (...args) => new Promise((resolve, reject) => { n += 1; waiting[n] = { resolve, reject }; parent.postMessage({ id: n, method, args }, '*'); });
   addEventListener('message', ({ data }) => {
     if (data.event === 'modal') return plugin.onModalModeChange && plugin.onModalModeChange({ isModal: data.isModal });
@@ -97,14 +129,14 @@ const boot = `
     data.error ? w.reject(Object.assign(new Error(data.error), data.more)) : w.resolve(data.value);
   });
   window.YTApp = { locale: ${JSON.stringify(query.get('lang') || 'en')}, entity: { id: ${JSON.stringify(issue.id)}, type: 'issue' },
-    register: async (p) => { plugin = p || {}; return { fetchApp: ask('fetchApp'), fetchYouTrack: ask('fetchYouTrack'), navigation: { getAppLocation: ask('getAppLocation') }, enterModalMode: ask('enterModalMode'), exitModalMode: ask('exitModalMode'),
-      storage: { getItem: ask('getItem'), setItem: ask('setItem') } }; } };
+    register: async (p) => { plugin = p || {}; return { fetchApp: ask('fetchApp'), fetchYouTrack: ask('fetchYouTrack'), ${query.has('server2025') ? '' : "navigation: { getAppLocation: ask('getAppLocation') },"} enterModalMode: ask('enterModalMode'), exitModalMode: ask('exitModalMode') }; } };
   document.addEventListener('DOMContentLoaded', () => {
     ${dark ? "document.body.classList.add('ring-ui-theme-dark'); document.documentElement.style.colorScheme = 'dark';" : ''}
     new ResizeObserver(() => parent.postMessage({ size: document.documentElement.getBoundingClientRect().height }, '*')).observe(document.body);
   });`;
-const folder = `${base}/widgets/${widget}/`;
+const folder = `${base}/${query.has('server2025') ? 'dist-server-2025/' : ''}widgets/${widget}/`;
 const html = await (await fetch(folder + 'index.html')).text();
 main.classList.add(widget);
+main.classList.toggle('large', (query.get('at') || '').includes('app_view'));
 frame.srcdoc = html.replace('<head>', `<head><base href="${folder}"><style>body{margin:0;font:13px system-ui;color:var(--ring-text-color)}html{background:${dark ? '#1e1f22' : 'none'}}</style><script>${boot}</` + 'script>');
 main.append(frame);

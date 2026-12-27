@@ -19,27 +19,41 @@
  * Shared by the YouTrack runtime (require('./figma-core')), the widgets and the Figma plugin (window.FigmaCore). build.py
  * copies this file to widgets/common/ and into the plugin; edit only this copy. No network and no YouTrack API here.
  *
- * Store of an issue (JSON in the extension property fdDesigns)
- *   { v: 1, items: [Item], gone: [id], events: [{ type, id, at }], left: [{ main, node, dev, devFor, at, wait }], busy, problem }
- *   gone     designs that somebody removed: the auto-link rule does not add them again
- *   events   what the scheduled rule still has to announce: 'ready' | 'changed'
- *   left     Dev resources in Figma that have to go: of removed designs, or of all after 'backlinks' was switched off
+ * What is stored about an issue. Several scripts may work on an issue at the same time: somebody links a design while a check waits
+ * for Figma and a rule of the automation sends a message. YouTrack keeps what the last one has saved. So each side has an extension
+ * property of its own (JSON), and readStore puts them together:
+ *   fdDesigns  what people did:            { v: 2, items: [Item], gone, events, pulls }
+ *   fdFigma    what checks have found out: { v: 2, items: { id: the rest of an Item }, events, left, busy, problem }
+ *   fdDone     what the automation did:    { go, tries, what, events: { eventKey: { rules, sure, late } } }
+ * Parts
+ *   gone     [id] designs that somebody removed: the auto-link rule does not add them again
+ *   events   what the automation still has to act on, see automation.js: { type, id, at, first, rules, sure, late, … }. id: the design, or
+ *            the address of a pull request; at, first: the last time and the first; rules: IDs of the rules that wait for it
+ *   pulls    [url] pull requests that were noticed
+ *   left     Dev resources in Figma that have to go: of removed designs, or of all after 'backlinks' was switched off:
+ *            [{ main, node, dev, devFor, at, wait, shut, second }], shut: 1 while Figma does not show the file
  *   busy     when the check that somebody asked for started (epoch ms), 0 when it is done
- *   filled   name and type of the custom field in which the app has written the status. From then on, what people choose there
- *            stays until the status changes
  *   problem  what stopped that check: null or { code, until }
+ *   go       when the automation announced its next attempt (epoch ms); tries: which one that is; what: what it is about
+ *   filled   only after an update from version 1.0.0: what it wrote into the custom field, in the form of status-field.js
  * Item
  *   { id, key, main, node, kind, slug, url,        from the link; key is the branch key for links to a branch
- *     title, file, type,                           names of the node and the file, node type
+ *     added, source,                               source: 'panel' | 'text' | 'figma'
+ *     given,                                       names that the Figma plugin sent along: { title, file }
+ *     note,                                        what people have written about it
+ *     title, file, type,                           from here on by the checks. Names of the node and the file, node type
  *     status,                                      '' | 'ready' | 'completed'
  *     at, by,                                      last change in Figma (epoch ms), name of the person
  *     thumb, thumbAt, w,                           address of the preview, when it was made, width of the design
+ *     thumbMax, thumbWait,                         with how many others Figma can draw it; not before this time (epoch ms)
+ *     deep,                                        it was missing next to other frames: how often it has moved on to another request
+ *     told, toldAt,                                how often its status was news, since when
  *     version, checked, nodeAt,                    file version, last check of the file and of the node
  *     dev, devFor,                                 Dev resource in Figma; its address and name. '' | id | 'failed' |
  *                                                  'exists': one was there already | 'other': it belongs to a person
  *     devWait, devNot,                             not before this time (epoch ms), because Figma refused this address and name
- *     err,                                         '' | 'notFound' | 'forbidden'
- *     added, addedBy, source }                     source: 'panel' | 'text' | 'figma'
+ *     second,                                      1: only the second Figma account of the app can open the file
+ *     err }                                        '' | 'notFound' | 'forbidden'
  */
 (function (root, factory) {
   const core = factory();
@@ -47,16 +61,27 @@
   else root.FigmaCore = core;
 })(typeof globalThis === 'object' ? globalThis : this, function () {
   const MAX_DESIGNS = 30;
+  const MAX_EVENTS = 100;
+  const SAME_MS = 2 * 60 * 1000;
+  const MAX_NOTE = 200;
   const SAME_CHANGE_MS = 2 * 60 * 1000;
+  // YouTrack's IDs of issues are much shorter
+  const MAX_ID = 80;
   const KINDS = ['file', 'design', 'proto', 'board', 'slides', 'deck', 'make'];
   const KEY = '[0-9A-Za-z]{10,128}';
   const LINK_RE = new RegExp('^https?://(?:www\\.|embed\\.)?figma\\.com/(' + KINDS.join('|') + ')/(' + KEY + ')' +
     '(?:/branch/(' + KEY + '))?(?:/([^/?#]*))?/?(?:\\?([^#]*))?(?:#.*)?$', 'i');
   const EMBED_RE = /^https?:\/\/(?:www\.)?figma\.com\/embed\?([^#]*)/i;
-  // names of files may have brackets and apostrophes: /UI-Kit-(Community)?node-id=5-3. A single bracket ends a link in
-  // Markdown, and an apostrophe after the "?" is not part of it (…?node-id=5-3'e in Turkish)
-  const FIND_RE = /https?:\/\/(?:www\.|embed\.)?figma\.com\/(?:[^\s<>()[\]"'`|\\?#]|\([^\s<>()[\]"'`|\\]*\)|'(?=\w))+(?:[?#](?:[^\s<>()[\]"'`|\\]|\([^\s<>()[\]"'`|\\]*\))*)?/gi;
-  const NODE_RE = /^I?\d+:\d+(?:;\d+:\d+)*$/;
+  // names of files may have brackets and apostrophes: /UI-Kit-(Community)?node-id=5-3. When a query follows, all of them belong to the
+  // name: /L'%C3%A9cran, /1)-Onboarding. Otherwise a single bracket ends a link in Markdown, and an apostrophe after the "?" is not
+  // part of it (…?node-id=5-3'e in Turkish)
+  const FIND_RE = /https?:\/\/(?:www\.|embed\.)?figma\.com\/(?:(?:\w+\/)+[^\s<>[\]"`|\\/?#]+(?=\?[\w-]+=)|(?:[^\s<>()[\]"'`|\\?#]|\([^\s<>()[\]"'`|\\]*\)|'(?=\w))+)(?:[?#](?:[^\s<>()[\]"'`|\\]|\([^\s<>()[\]"'`|\\]*\))*)?/gi;
+  const NODE_RE = /^I?\d{1,10}:\d{1,10}(?:;\d{1,10}:\d{1,10})*$/;
+  const OF_LINK = ['id', 'key', 'main', 'node', 'kind', 'slug', 'url', 'added', 'addedBy', 'source', 'given', 'note'];
+  const OF_FIGMA = { title: '', file: '', type: '', status: '', at: 0, by: '', thumb: '', thumbAt: 0, thumbMax: 0, thumbWait: 0, w: 0, version: '',
+    checked: 0, nodeAt: 0, deep: 0, told: 0, toldAt: 0, dev: '', devFor: '', devWait: 0, devNot: '', second: 0, err: '' };
+  // events in fdDesigns, from what people do. All others come from checks and are in fdFigma
+  const OF_PEOPLE = ['linked', 'pull', 'field'];
   // parts of a prototype link that decide what people see
   const PROTO_PARAMS = ['page-id', 'starting-point-node-id', 'scaling'];
 
@@ -68,15 +93,15 @@
     }
   }
 
-  /** Shortens without leaving half an emoji, which encodeURIComponent refuses. */
+  /** Shortens, and drops halves of emojis, also those that were there before: encodeURIComponent refuses them. */
   function cut(text, max) {
-    return String(text).slice(0, max).replace(/[\ud800-\udbff]$/, '');
+    return String(text).slice(0, max).replace(/([\ud800-\udbff][\udc00-\udfff])|[\ud800-\udfff]/g, '$1');
   }
 
-  /** Names from outside: one line, without control characters and signs that reverse the direction of the text. */
+  /** Names from outside: one line, without control characters, signs that reverse the direction of the text, and those that only look like a space. */
   function clean(text, max) {
     return cut((typeof text === 'string' ? text : '').slice(0, 2000)
-      .replace(/[\u0000-\u001f\u007f-\u009f\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, ' ').replace(/\s+/g, ' ').trim(), max);
+      .replace(/[\u0000-\u001f\u007f-\u009f\u115f\u1160\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\u2800\u3164\uffa0\ufeff]/g, ' ').replace(/\s+/g, ' ').trim(), max);
   }
 
   /** For addresses that end up in Markdown and are found again in it. */
@@ -95,7 +120,8 @@
 
   /** Figma writes node ids as 5-3 in links and as 5:3 in its API. Returns '' for anything that is not a node id. */
   function nodeId(text) {
-    const id = String(text || '').replace(/(\d)-(?=\d)/g, '$1:');
+    // what people write directly after a link is not part of it: …?node-id=5-3’e, …?node-id=5-3を見て, iOS: …?node-id=5-3/Android: …
+    const id = (/^I?\d[\d:;-]*(?![\d:;-]|\/\.)/.exec(String(text || '')) || [''])[0].replace(/[:;-]+$/, '').replace(/(\d)-(?=\d)/g, '$1:');
     return id.length <= 200 && NODE_RE.test(id) ? id : '';
   }
 
@@ -111,11 +137,14 @@
     const kind = m[1].toLowerCase() === 'file' ? 'design' : m[1].toLowerCase();
     const main = m[2];
     const key = m[3] || main;
-    const slug = cut(decode(m[4] || '').replace(/-+/g, ' ').trim(), 200);
-    const params = readQuery(m[5]);
-    const node = nodeId(params['node-id']);
+    const slug = clean(decode(m[4] || '').replace(/-+/g, ' '), 200);
+    // in a link out of Google Docs or Google Calendar the signs of the query are escaped once more
+    const params = readQuery(/^[\w-]+%3D/i.test(m[5]) ? decode(m[5]) : m[5]);
+    const named = nodeId(params['node-id']);
+    // a prototype may name only the frame where it starts, or its page. Without them the link would open the whole file to everybody
+    const node = named || (kind === 'proto' ? nodeId(params['starting-point-node-id']) || nodeId(params['page-id']) : '');
     const query = [];
-    if (node) query.push('node-id=' + encodeURIComponent(node.replace(/:/g, '-')));
+    if (named) query.push('node-id=' + encodeURIComponent(named.replace(/:/g, '-')));
     if (kind === 'proto') {
       PROTO_PARAMS.forEach((name) => {
         if (params[name]) query.push(name + '=' + encode(cut(params[name], 100)));
@@ -129,12 +158,12 @@
     };
   }
 
-  /** All different designs that a text links to, in the order of the text. max: not more than these. */
+  /** All different designs that a text links to, in its order, without the lines that quote somebody else. max: not more than these. */
   function findLinks(text, max) {
     // without a prototype: "constructor" is a possible file key
     const seen = Object.create(null);
     const links = [];
-    (String(text || '').match(FIND_RE) || []).forEach((raw) => {
+    (String(text || '').replace(/^[ \t]*>[^\n]*/gm, '').match(FIND_RE) || []).forEach((raw) => {
       if (raw.length > 4000) return;
       const link = parseUrl(raw.replace(/&amp;/g, '&').replace(/[.,;:!?*_~]+$/, ''));
       if (link && !seen[link.id] && links.length < (max || MAX_DESIGNS)) {
@@ -147,25 +176,93 @@
 
   // ------------------------------------------------------------------ store
 
-  function readStore(text) {
-    let raw = null;
+  /** An object from stored JSON, empty when there is none. */
+  function parse(json) {
     try {
-      raw = JSON.parse(text || 'null');
+      const value = JSON.parse(json || 'null');
+      return value && typeof value === 'object' ? value : {};
     } catch (e) {
-      raw = null;
+      return {};
     }
+  }
+
+  const eventKey = (event) => event.type + ' ' + event.id + ' ' + event.at;
+  const isOfPeople = (event) => OF_PEOPLE.indexOf(event.type) >= 0;
+
+  /** Puts together what is stored about an issue: fdDesigns, fdFigma and fdDone. */
+  function readStore(designs, figma, done) {
+    const own = parse(designs);
+    // version 1.0.0 kept everything in fdDesigns
+    const found = figma ? parse(figma) : own.v === 2 ? {} : own;
+    const facts = figma && found.items && typeof found.items === 'object' ? found.items : {};
+    const did = parse(done);
+    const acts = did.events && typeof did.events === 'object' ? did.events : {};
     const list = (value) => (Array.isArray(value) ? value : []);
-    raw = raw && typeof raw === 'object' ? raw : {};
+    // YouTrack Server 2025.3: two checks at the same time both see that a design is ready, and the rules may act before the second one has
+    // ended. What it writes then is the same news with another time
+    const isSame = (key, e) => key.indexOf(e.type + ' ' + e.id + ' ') === 0 && Math.abs(Number(key.split(' ').pop()) - e.at) < SAME_MS;
+    const sameAs = (e) => (['ready', 'completed'].indexOf(e.type) >= 0 ? Object.keys(acts).filter((key) => isSame(key, e))[0] : '');
+    // an item of version 1.0.0 has facts of its own. They are out of date as soon as there are newer ones, which do not say what is empty
+    const items = list(own.items).filter((i) => i && typeof i.id === 'string' && typeof i.key === 'string' && /^https:\/\/www\.figma\.com\//.test(i.url))
+      .map((i) => fillNames(Object.assign({}, OF_FIGMA, i, figma ? OF_FIGMA : null, facts[i.id])));
+    const events = list(own.events).concat(found === own ? [] : list(found.events)).filter((e) => e && typeof e.id === 'string' && Array.isArray(e.rules)).map((e) => {
+      const act = acts[eventKey(e)] || acts[sameAs(e)];
+      return act ? Object.assign({}, e, { rules: e.rules.filter((id) => list(act.rules).indexOf(id) < 0), sure: list(act.sure), late: act.late || {} }) : e;
+    });
+    const left = list(found.left).filter((l) => l && typeof l.main === 'string' && typeof l.dev === 'string');
+    // somebody removed a design while a check was at work, so its Dev resource is on no list
+    Object.keys(facts).forEach((id) => {
+      const fact = facts[id];
+      const known = (other) => other.main === fact.main && other.node === fact.node && other.dev === fact.dev;
+      if (!fact || typeof fact.main !== 'string' || !fact.dev || ['failed', 'other'].indexOf(fact.dev) >= 0 || items.some(known) || left.some(known)) return;
+      left.push({ main: fact.main, node: fact.node, dev: fact.dev, devFor: fact.devFor, at: fact.checked || 0, wait: 0, second: fact.second });
+    });
     return {
-      v: 1,
-      items: list(raw.items).filter((i) => i && typeof i.id === 'string' && typeof i.key === 'string' && /^https:\/\/www\.figma\.com\//.test(i.url)),
-      gone: list(raw.gone).filter((id) => typeof id === 'string'),
-      events: list(raw.events).filter((e) => e && typeof e.id === 'string'),
-      left: list(raw.left).filter((l) => l && typeof l.main === 'string' && typeof l.dev === 'string'),
-      filled: typeof raw.filled === 'string' ? raw.filled : '',
-      busy: Number(raw.busy) || 0,
-      problem: raw.problem && typeof raw.problem.code === 'string' ? { code: raw.problem.code, until: Number(raw.problem.until) || 0 } : null
+      items: items,
+      gone: list(own.gone).filter((id) => typeof id === 'string'),
+      events: events.filter((e) => e.rules.length),
+      pulls: list(own.pulls).filter((url) => typeof url === 'string'),
+      left: left,
+      filled: typeof found.filled === 'string' && found.filled ? found.filled + ' ' + overall({ items: items }) : '',
+      busy: Number(found.busy) || 0,
+      problem: found.problem && typeof found.problem.code === 'string' ? { code: found.problem.code, until: Number(found.problem.until) || 0 } : null,
+      go: Number(did.go) || 0,
+      tries: Number(did.tries) || 0,
+      what: typeof did.what === 'string' ? did.what : ''
     };
+  }
+
+  /** What belongs into fdDesigns and into fdFigma. */
+  function storeParts(store) {
+    const facts = {};
+    const items = store.items.map((item) => {
+      const own = {};
+      // these two are for an item that somebody removes
+      const fact = item.dev ? { main: item.main, node: item.node } : {};
+      Object.keys(item).forEach((name) => {
+        if (OF_LINK.indexOf(name) >= 0) own[name] = item[name];
+        else if (item[name]) fact[name] = item[name];
+      });
+      if (Object.keys(fact).length) facts[item.id] = fact;
+      return own;
+    });
+    const events = (people) => store.events.filter((event) => isOfPeople(event) === people);
+    return {
+      designs: JSON.stringify({ v: 2, items: items, gone: store.gone, events: events(true), pulls: store.pulls }),
+      figma: JSON.stringify({ v: 2, items: facts, events: events(false), left: store.left, busy: store.busy, problem: store.problem })
+    };
+  }
+
+  /** What belongs into fdDone. all: the events as they are stored, without what the automation did. */
+  function doneOf(store, all) {
+    const acts = {};
+    all.forEach((event) => {
+      const key = eventKey(event);
+      const open = store.events.filter((e) => eventKey(e) === key)[0];
+      const act = { rules: event.rules.filter((id) => !open || open.rules.indexOf(id) < 0), sure: (open && open.sure) || [], late: (open && open.late) || {} };
+      if (act.rules.length || act.sure.length || Object.keys(act.late).length) acts[key] = act;
+    });
+    return Object.keys(acts).length || store.tries ? JSON.stringify({ go: store.go, tries: store.tries, what: store.what, events: acts }) : null;
   }
 
   function find(store, id) {
@@ -173,12 +270,8 @@
   }
 
   function newItem(link, info) {
-    return {
-      id: link.id, key: link.key, main: link.main, node: link.node, kind: link.kind, slug: link.slug, url: link.url,
-      title: '', file: '', type: '', status: '', at: 0, by: '', thumb: '', thumbAt: 0, w: 0,
-      version: '', checked: 0, nodeAt: 0, dev: '', devFor: '', devWait: 0, devNot: '', err: '',
-      added: info.now, addedBy: info.by || '', source: info.source
-    };
+    return Object.assign({ id: link.id, key: link.key, main: link.main, node: link.node, kind: link.kind, slug: link.slug, url: link.url,
+      added: info.now, source: info.source }, OF_FIGMA);
   }
 
   /** Adds a design. Returns the item, or null when it is linked already or the issue has too many. */
@@ -199,15 +292,49 @@
     return item;
   }
 
-  function addEvent(store, type, id, now) {
-    store.events = store.events.filter((e) => !(e.id === id && e.type === type)).concat({ type: type, id: id, at: now }).slice(-20);
+  /** Shows a design before all others. */
+  function first(store, item) {
+    store.items = [item].concat(store.items.filter((other) => other !== item));
   }
 
-  /** Names that the Figma plugin sends along. They only fill what Figma has not told the app itself. */
+  /**
+   * Something happened to a design, and rules of the automation have to act on it: more.rules. A design that changes again and again is one
+   * event for a rule until the rule acts. If its message did not arrive (late, see readStore), the next change is a new event for this
+   * rule, with all attempts, and takes the place of the old one.
+   */
+  function addEvent(store, type, id, now, more) {
+    const old = store.events.filter((e) => e.id === id && e.type === type);
+    const waits = (rule, e) => e.rules.indexOf(rule) >= 0;
+    const since = {};
+    more.rules.forEach((rule) => {
+      const open = old.filter((e) => waits(rule, e) && !(e.late && e.late[rule]))[0];
+      const first = open ? open.first : now;
+      since[first] = (since[first] || []).concat(rule);
+    });
+    const sure = old.reduce((all, e) => all.concat((e.sure || []).filter((rule) => waits(rule, e))), []);
+    store.events = store.events.filter((e) => old.indexOf(e) < 0);
+    Object.keys(since).forEach((first, n) => {
+      // now + n: no two events have the same key
+      const event = Object.assign({ type: type, id: id, at: now + n, first: Number(first) }, more, { rules: since[first], sure: sure });
+      store.events.push(event);
+      // each list has its own limit, so that a check never writes the one of people
+      const same = store.events.filter((e) => isOfPeople(e) === isOfPeople(event));
+      if (same.length > MAX_EVENTS) store.events = store.events.filter((e) => e !== same[0]);
+    });
+  }
+
+  /** Names that the Figma plugin sends along. */
   function addNames(item, names) {
     const given = names && typeof names === 'object' ? names : {};
-    if (!item.file) item.file = clean(given.file, 300);
-    if (!item.title && item.node) item.title = clean(given.title, 300);
+    const [title, file] = [item.node ? clean(given.title, 300) : '', clean(given.file, 300)];
+    if (title || file) item.given = { title: title, file: file };
+    fillNames(item);
+  }
+
+  /** They only fill what Figma has not told the app itself. */
+  function fillNames(item) {
+    if (item.given) Object.assign(item, { title: item.title || item.given.title || '', file: item.file || item.given.file || '' });
+    return item;
   }
 
   /** The status of an issue: the one that needs attention first. */
@@ -220,6 +347,20 @@
 
   function title(item) {
     return item.title || item.file || item.slug || 'Figma';
+  }
+
+  // ------------------------------------------------------------------ other views of a design
+
+  /** The design in Figma's Dev Mode; '' for what Dev Mode cannot show. */
+  function inspectUrl(item) {
+    return item.kind === 'design' ? item.url + (item.url.indexOf('?') < 0 ? '?' : '&') + 'm=dev' : '';
+  }
+
+  const isBranch = (item) => item.url.indexOf('/branch/') >= 0;
+
+  /** The prototype that starts at a frame; '' for anything else. Branches have none. */
+  function prototypeUrl(item) {
+    return item.kind === 'proto' ? item.url : item.kind === 'design' && item.node && !isBranch(item) ? item.url.replace('figma.com/design/', 'figma.com/proto/') : '';
   }
 
   // ------------------------------------------------------------------ Figma's answers
@@ -260,7 +401,7 @@
   /**
    * Takes what Figma said about a design. meta: { name, version, at, by } of its file. found: the result of findNode,
    * null when the node is gone, undefined when it was not asked for.
-   * Returns { changed, ready }: what happened since the last check (nothing on the first one).
+   * Returns { changed, changedReady, ready, completed }: what happened since the last check (nothing on the first one).
    */
   function applyFigma(item, meta, found, now) {
     const known = item.checked > 0 && !item.err;
@@ -287,26 +428,25 @@
       item.status = readStatus(found.status);
       item.nodeAt = now;
     }
-    return {
-      changed: known && before.at > 0 && item.at > before.at,
-      ready: known && item.status === 'ready' && before.status !== 'ready'
-    };
+    const becomes = (status) => known && item.status === status && before.status !== status;
+    const changed = known && before.at > 0 && item.at > before.at;
+    return { changed: changed, changedReady: changed && before.status === 'ready' && item.status === 'ready', ready: becomes('ready'), completed: becomes('completed') };
   }
 
   // ------------------------------------------------------------------ texts for YouTrack
 
-  /** Text of other people inside Markdown: no formatting, no links, no mentions. */
+  /** Text of other people inside Markdown: no formatting, no links, no mentions, no codes such as &commat; that become one of them. */
   function plain(text) {
-    return String(text || '').replace(/\s+/g, ' ').replace(/[\\`*_{}[\]()#+!|<>~]/g, '\\$&').replace(/@/g, '@\u200b')
-      .replace(/:\/\//g, ':\u200b//').trim();
+    return String(text || '').replace(/\s+/g, ' ').replace(/[\\`*_{}[\]()#+!|<>~&]/g, '\\$&').replace(/@/g, '@\u200b')
+      .replace(/:\/\//g, ':\u200b//').replace(/\bwww\./gi, '$&\u200b').trim();
   }
 
   /**
-   * Markdown that YouTrack turns into Figma's live view. YouTrack embeds links to designs and prototypes, and
-   * figma.com/embed for everything else.
+   * Markdown that YouTrack turns into Figma's live view, or with asPrototype into the prototype that starts at the frame. YouTrack
+   * embeds links to designs and prototypes, and figma.com/embed for everything else.
    */
-  function liveMarkdown(item) {
-    const url = item.kind === 'design' || item.kind === 'proto' ? item.url
+  function liveMarkdown(item, asPrototype) {
+    const url = item.kind === 'design' || item.kind === 'proto' ? (asPrototype && prototypeUrl(item)) || item.url
       : 'https://www.figma.com/embed?embed_host=design-links&url=' + encodeURIComponent(item.url);
     return '![' + plain(title(item)) + '](' + url + ')';
   }
@@ -323,7 +463,7 @@
 
   /**
    * The address of a YouTrack from what people paste: any page of it, with or without https. A path in front of the page
-   * stays, because YouTrack Server can live in one: https://company.com/youtrack. Returns '' for anything else.
+   * stays, because YouTrack Server can live in one: https://example.com/youtrack. Returns '' for anything else.
    */
   function readBase(text) {
     let address = String(text || '').trim();
@@ -341,7 +481,7 @@
 
   /** SHOP-42 from the ID or the address of an issue; '' when the text is neither. */
   function issueId(text) {
-    const m = /^(?:https?:\/\/\S+\/(?:issues?|tickets)\/)?([^\s\/\\?#:"'-]+-\d+)(?:[\/?#]\S*)?$/i.exec(String(text || '').trim());
+    const m = /^(?:https?:\/\/\S+\/(?:issues?|tickets)\/)?([^\s\/\\?#:"'-]+-\d+)(?:[\/?#]\S*)?$/i.exec(String(text || '').slice(0, 1000).trim());
     return m ? m[1] : '';
   }
 
@@ -407,8 +547,22 @@
     return designs;
   }
 
+  /** The app's own page with a design of an issue in the viewer. */
+  function viewerUrl(base, issue, design) {
+    return base + '/app/' + APP + '/' + LINK_PAGE + '?app_view=' + encodeURIComponent(issue) + '&app_design=' + encodeURIComponent(design);
+  }
+
+  /** The other end of viewerUrl: { issue, design }, or null for other addresses of the page. */
+  function readViewer(search) {
+    const params = readQuery(String(search || '').replace(/^\?/, ''));
+    // the page shows this ID, and anybody can prepare the address
+    const issue = issueId(clean(params.view, 1000));
+    return issue && issue.length <= MAX_ID ? { issue: issue, design: clean(params.design, 500) } : null;
+  }
+
   return {
     MAX_DESIGNS: MAX_DESIGNS,
+    MAX_NOTE: MAX_NOTE,
     APP: APP,
     LINK_PAGE: LINK_PAGE,
     cut: cut,
@@ -417,16 +571,26 @@
     newIssueUrl: newIssueUrl,
     linkPageUrl: linkPageUrl,
     readLinkPage: readLinkPage,
+    viewerUrl: viewerUrl,
+    readViewer: readViewer,
     nodeId: nodeId,
+    readQuery: readQuery,
     parseUrl: parseUrl,
+    shortUrl: shortUrl,
     findLinks: findLinks,
+    parse: parse,
     readStore: readStore,
+    storeParts: storeParts,
+    doneOf: doneOf,
+    eventKey: eventKey,
     find: find,
     add: add,
     remove: remove,
+    first: first,
     addEvent: addEvent,
     addNames: addNames,
     clean: clean,
+    time: time,
     setError: setError,
     overall: overall,
     title: title,
@@ -434,6 +598,9 @@
     readStatus: readStatus,
     applyFigma: applyFigma,
     plain: plain,
-    liveMarkdown: liveMarkdown
+    liveMarkdown: liveMarkdown,
+    isBranch: isBranch,
+    inspectUrl: inspectUrl,
+    prototypeUrl: prototypeUrl
   };
 });

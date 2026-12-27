@@ -7,7 +7,10 @@
   "editorType": ["figma", "dev"],
   "capabilities": ["inspect"],
   "documentAccess": "dynamic-page",
-  "networkAccess": { "allowedDomains": ["none"] },
+  "networkAccess": {
+    "allowedDomains": ["*"],
+    "reasoning": "Without a token the plugin sends nothing. People who connect it with a token of their YouTrack see and change issues here, and then it sends requests only to that YouTrack. Every company has its own address, so the addresses cannot be listed."
+  },
   "enablePrivatePluginApi": true,
   "permissions": []
 }

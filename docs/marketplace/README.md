@@ -7,7 +7,7 @@ tries every feature that the listing names and compares the names of menus and b
 
 | Marketplace field | File | Notes |
 | --- | --- | --- |
-| Name | — | `Design Links for Figma` (`title` in `manifest.json`, at most 30 characters). Always "… for Figma", never "Figma …": Figma's own examples show only the first form as correct. The approval guidelines (1.2.c) ask for an authorization for trademarks of others in a name; if the review refuses the name for that reason, use `Design Links`, which needs only `title` in `manifest.json` and `settings.json`. The app ID is `design-links`; never change it, YouTrack would treat the app as a new one. |
+| Name | — | `Design Links for Figma` (`title` in `manifest.json`, at most 30 characters). Always "… for Figma", never "Figma …": Figma's own examples show only the first form as correct. The approval guidelines (1.2.c) ask for an authorization for trademarks of others in a name; if the review refuses the name for that reason, use `Design Links`: change `title` in `manifest.json` and `settings.json`, and then replace "Design Links for Figma" in all other files (the entry in the main menu, the titles of the pages, the texts of the app and the plugins, the logos, NOTICE and the documents). The app ID is `design-links`; never change it, YouTrack would treat the app as a new one. |
 | Description | [description.html](description.html) | Paste it into the description editor and choose the Marketplace version as the source, so that later uploads do not replace it. |
 | Description in the ZIP | `manifest.json` `description` | Plain text. YouTrack shows it under Administration > Apps. |
 | Change notes | [change-notes.html](change-notes.html) | |
@@ -24,17 +24,21 @@ All pictures are 1280×800. Upload them in this order; the ones of the installat
 
 | File | Caption |
 | --- | --- |
-| demo.gif | All features of Design Links for Figma in two minutes |
-| screenshot-1-designs-on-issue.png | Linked designs on an issue: preview, last change and "Ready for dev" |
-| screenshot-2-add-design.png | Paste a Figma link to add a design |
-| screenshot-3-preview.png | Click a preview to zoom in and go through the frames |
-| screenshot-4-live-view.png | Figma's live view in a comment |
-| screenshot-5-all-designs.png | All designs of the project, with search and a filter for the status |
-| screenshot-6-board.png | An agile board with the field "Design status" as columns |
-| screenshot-7-ready-comment.png | When a design is ready: a comment, and a command that changes the state |
-| screenshot-8-settings.png | The settings of the app |
-| screenshot-9-figma-plugin.png | The free plugin for Figma creates issues and lists the linked ones |
-| screenshot-10-link-from-figma.png | Link a frame from Figma to an existing issue |
+| demo.gif | All features of Design Links for Figma in short |
+| screenshot-01-designs-on-issue.png | Linked designs on an issue: preview, last change and "Ready for dev", and the first design above the fields |
+| screenshot-02-add-design.png | Paste one Figma link, or several at once |
+| screenshot-03-preview.png | Click a preview to zoom in, go through the frames, and open Dev Mode or the prototype |
+| screenshot-04-comments-and-annotations.png | Open comments and annotations from Figma next to the design, here in the whole window |
+| screenshot-05-live-view.png | Figma's live view in a comment |
+| screenshot-06-all-designs.png | All designs of the project, with search and a filter for the status |
+| screenshot-07-board.png | An agile board with the field "Design status" as columns |
+| screenshot-08-automation.png | Automation: rules that act when something happens to a design |
+| screenshot-09-ready-for-dev.png | A design became ready for development: a rule has changed the state and added a tag |
+| screenshot-10-create-issue-in-figma.png | Issue Links for YouTrack: create an issue from a frame |
+| screenshot-11-issue-next-to-design.png | Issue Links for YouTrack: see and change an issue next to the design |
+| screenshot-12-figjam-cards.png | Issue Cards for YouTrack: issues as cards on a FigJam board |
+| screenshot-13-link-from-figma.png | Link a frame from Figma to an existing issue in the browser |
+| screenshot-14-settings.png | The settings of the app |
 | installation/installation.gif | Installing Design Links for Figma, step by step |
 | installation/step-01-token-in-figma.png | Step 1: create an access token in Figma (drawing) |
 | installation/step-02-administration-apps.png | Step 2: open Administration > Apps |
@@ -44,39 +48,44 @@ All pictures are 1280×800. Upload them in this order; the ones of the installat
 | installation/step-06-connection.png | Step 6: check the connection in the All designs tab |
 | installation/step-07-design-status-field.png | Step 7 (optional): add the field "Design status" |
 | installation/step-08-first-design.png | Step 8: link your first design |
-| installation/step-09-figma-plugin.png | Step 9 (designers): add the plugin to Figma (drawing of the editor) |
-| installation/step-10-youtrack-address.png | Step 10 (designers): enter the address of your YouTrack |
-| installation/step-11-firewall.png | Step 11 (YouTrack Server): allow api.figma.com, port 443 |
+| installation/step-09-slack-and-teams.png | Step 9 (optional): connect Slack and Microsoft Teams |
+| installation/step-10-figma-plugins.png | Step 10 (designers): add the plugins to Figma (drawing of the editor) |
+| installation/step-11-allow-all-origins.png | Step 11 (optional): let the plugins reach YouTrack |
+| installation/step-12-token-in-youtrack.png | Step 12 (designers): create a token in YouTrack |
+| installation/step-13-connect-plugin.png | Step 13 (designers): connect the plugin |
+| installation/step-14-firewall.png | Step 14 (YouTrack Server): allow api.figma.com, port 443 |
 | extra/dark-theme.png | Spare: the dark theme |
 | extra/turkish.png | Spare: the Turkish texts |
 
-Two videos, 1920×1080, with an American English voice and subtitles: `design-links-features.mp4` (2:51) and
-`design-links-installation.mp4` (1:50).
+Two videos, 1920×1080, with an American English voice and subtitles: `design-links-features.mp4` and `design-links-installation.mp4`.
 
-**How they were made.** YouTrack in the pictures is a real YouTrack Server 2025.3 with the app in it. Three things are not real, and
-each one is labeled in the picture: the page of Figma where you create a token, the design editor around the plugin, and the live view
-in the comment. Figma's answers came from a test server.
+**How they were made.** They show YouTrack Server 2026.3 with this version of the app; YouTrack Cloud looks the same. These things are not
+real, and each one is labeled in the picture: the page of Figma where you create a token, the design editor and the whiteboard around the
+plugins, and the live view in the comment. The plugins themselves are the real ones, and they talk to the YouTrack of the pictures. Figma's
+answers came from a test server.
 
-The designs in the features video, in `demo.gif` and in the ten screenshots are screens of **Grand Antalya**, a game design from the vendor's
-own Figma. The names of the frames were shortened, and the key in the links is invented: the address of the real file must not appear in
-public. The people, the issues and the address of YouTrack are invented too. The pictures of the installation show an invented shop. The app
-was called "Design Links" when the installation was filmed: the new name was written into those pictures afterwards, in the font of YouTrack.
-The voice in both videos says the short name.
-
-YouTrack 2025.3 does not have everything that 2026.2
-has, so a small addition in the browser stood in for it: the badge "Updated", the link page that is already filled in, and the default
-values of the settings. Take the pictures of these parts again as soon as the app runs on a YouTrack 2026.2 or later, and check where
-the All designs tab is there: in 2025.3 it is in the list on the left of the project, under Project Settings.
+There are two examples. **Juniper Shop** is an invented online shop. **Grand Antalya** is a game design from the vendor's own Figma: the names
+of its frames were shortened, and the key in the links is invented, because the address of the real file must not appear in public. The people,
+the issues and the address of YouTrack are invented too.
 
 ## Notes for the review by JetBrains
 
 Paste this into the message to the reviewers, because the checklist asks about synchronous requests:
 
-> Everything that changes YouTrack uses async requests (`doAsync` with `asyncFunctions`). Three endpoints wait for an answer with
-> `doSync`: `designs/frames`, `designs/images`, and `project/status`, which only hand an answer of Figma on to the widget, and
-> they change no data. All requests go to `https://api.figma.com` with a token from a secret setting. Issue data is sent to
-> Figma only after an administrator turns on "Show the issue in Figma". To test the app you need a Figma account; any design
-> file works.
+> Everything that changes YouTrack uses async requests (`doAsync` with `asyncFunctions`). Five endpoints wait for an answer with a
+> `*Sync` call: `designs/frames`, `designs/images`, `designs/remarks` (open comments and annotations of a frame), `project/status` and
+> `project/rules/test`. A person in a widget is waiting for each of them, they hand the answer on in the same request, and they change no
+> YouTrack entities.
+>
+> Two rules run every minute. Their searches are focused: "Update linked Figma designs" returns up to 13 issues of a project, and only when
+> linked files are due. While people work on designs, or when hundreds of files are linked, that can be every minute, otherwise every second
+> to fifth minute, and in a small quiet project of a very large installation every tenth to 30th minute.
+> "Run the automation for Figma designs" returns issues only when something has happened to a design.
+>
+> Requests go to `https://api.figma.com` with a token from a secret setting, and, only if an administrator sets them up and makes rules for
+> them, to `https://slack.com` and to a Microsoft Teams workflow on `logic.azure.com` or `api.powerplatform.com`. Issue data goes to Figma
+> only after an administrator turns on "Show the issue in Figma". The description says what leaves YouTrack, and links to the privacy
+> policy. To test the app you need a Figma account; any design file works.
 
 ## Before you publish
 

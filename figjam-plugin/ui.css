@@ -1,0 +1,10 @@
+.say > :not(:empty) { margin-bottom: -8px; padding: 0 16px 8px; background: var(--figma-color-bg); }
+.say-stays { position: sticky; top: 0; z-index: 1; }
+.page { display: flex; flex: 1; flex-direction: column; }
+[hidden] { display: none; }
+.notes { margin-bottom: 24px; }
+.notes .button { grid-column: 1 / -1; }
+.add { grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); }
+.add .button { padding: 0 4px; }
+.number { margin-top: 8px; }
+.notice p + p { margin-top: 8px; }

@@ -4,14 +4,56 @@
       "entityType": "Issue",
       "properties": {
         "fdDesigns": { "type": "string" },
-        "fdLinked": { "type": "string" }
+        "fdFigma": { "type": "string" },
+        "fdDone": { "type": "string" },
+        "fdField": { "type": "string" },
+        "fdLinked": { "type": "string" },
+        "fdNotLinked": { "type": "string" },
+        "fdEvents": { "type": "string" },
+        "fdNoEvents": { "type": "string" }
       }
     },
     {
       "entityType": "Project",
       "properties": {
         "fdPause": { "type": "string" },
-        "fdChecks": { "type": "string" }
+        "fdHeld": { "type": "string" },
+        "fdDown": { "type": "string" },
+        "fdChecks0": { "type": "string" },
+        "fdChecks1": { "type": "string" },
+        "fdChecks2": { "type": "string" },
+        "fdChecks3": { "type": "string" },
+        "fdChecks4": { "type": "string" },
+        "fdChecks5": { "type": "string" },
+        "fdChecks6": { "type": "string" },
+        "fdChecks7": { "type": "string" },
+        "fdChecks8": { "type": "string" },
+        "fdChecks9": { "type": "string" },
+        "fdLeft": { "type": "string" },
+        "fdLeftDone": { "type": "string" },
+        "fdFiles": { "type": "string" },
+        "fdWish": { "type": "string" },
+        "fdRules": { "type": "string" },
+        "fdRuleLog": { "type": "string" },
+        "fdChainCheck": { "type": "string" },
+        "fdChainTalk": { "type": "string" }
+      }
+    },
+    {
+      "entityType": "AppGlobalStorage",
+      "properties": {
+        "fdFiles": { "type": "string" },
+        "fdOpened": { "type": "string" },
+        "fdServices": { "type": "string" },
+        "fdTurnsCheck": { "type": "string" },
+        "fdTurnsTalk": { "type": "string" }
+      }
+    },
+    {
+      "entityType": "User",
+      "properties": {
+        "fdSeen": { "type": "string" },
+        "fdView": { "type": "string" }
       }
     }
   ]

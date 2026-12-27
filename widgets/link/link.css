@@ -21,3 +21,4 @@
 .fd-done .fd-button { margin-top: 8px; }
 .fd-row + .fd-notice, .fd-notice + .fd-done { margin-top: 12px; }
 div + .fd-designs { margin-top: 12px; }
+.fd-large-none { display: grid; gap: 12px; padding: 16px; }

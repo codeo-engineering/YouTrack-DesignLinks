@@ -1,0 +1,19 @@
+{
+  "name": "Issue Cards for YouTrack",
+  "id": "codeo-issue-cards-for-youtrack",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": ["figjam", "figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["*"],
+    "reasoning": "People connect the plugin with a token of their YouTrack to see, change and create issues, and it sends requests only to that YouTrack. Every company has its own address, so the addresses cannot be listed."
+  },
+  "enablePrivatePluginApi": true,
+  "permissions": [],
+  "relaunchButtons": [
+    { "command": "open", "name": "Show issue" },
+    { "command": "sync", "name": "Sync cards", "multipleSelection": true }
+  ]
+}

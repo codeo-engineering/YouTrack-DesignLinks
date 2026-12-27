@@ -13,37 +13,19 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-/** What people see of the plugin. It asks code.js for everything about the file and builds the addresses of YouTrack. */
+/**
+ * What people see of the plugin. It asks code.js for everything about the file and builds the addresses of YouTrack. What people
+ * see after they have connected the plugin with a token is in connected.js.
+ */
 (function () {
   const core = window.FigmaCore;
-  const lang = /^tr/i.test(navigator.language || '') ? 'tr' : 'en';
+  const { t, h, button, textButton, send, readBase, short } = window.Parts;
   const root = document.getElementById('app');
   const state = {
-    file: null, settings: null, shared: null, own: null, offer: null, link: null, agreed: false, target: null, links: null, names: {},
-    setup: false, draft: null, wrong: {}, opened: null, info: '', bad: ''
+    file: null, settings: null, shared: null, own: null, accounts: {}, projects: {}, offer: null, link: null, agreed: false, target: null, links: null, names: {},
+    setup: false, screen: null, draft: null, wrong: {}, opened: null, info: '', bad: ''
   };
   let toFocus = '';
-
-  document.documentElement.lang = lang;
-
-  function t(key, values) {
-    return window.TEXTS[lang][key].replace(/\{(\w+)\}/g, (all, name) => (values && values[name] !== undefined ? String(values[name]) : all));
-  }
-
-  function h(tag, props, ...children) {
-    const el = document.createElement(tag);
-    Object.entries(props || {}).forEach(([name, value]) => {
-      if (value === undefined || value === null || value === false) return;
-      if (name.startsWith('on')) el.addEventListener(name.slice(2), value);
-      else el.setAttribute(name, value === true ? '' : value);
-    });
-    el.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
-    return el;
-  }
-
-  const button = (label, onclick, props) => h('button', { type: 'button', class: 'button', onclick, ...props }, label);
-  const textButton = (label, onclick, props) => h('button', { type: 'button', class: 'text-button', onclick, ...props }, label);
-  const send = (type, values) => parent.postMessage({ pluginMessage: { type, ...values } }, '*');
 
   // ------------------------------------------------------------------ the file and its address
 
@@ -55,19 +37,9 @@
 
   /** A copy of a file takes the stored link along, and then it leads to the original. And anybody who edits the file can change it. */
   const askLink = () => !state.file.key && !!state.link && !state.agreed;
-
-  /** The address of a YouTrack the way the browser reads it, so that letters that only look alike show up. */
-  function readBase(text) {
-    try {
-      const url = new URL(core.readBase(text));
-      return url.origin + url.pathname.replace(/\/+$/, '');
-    } catch (e) {
-      return '';
-    }
-  }
+  const question = () => !!state.offer || askLink();
 
   const bare = (base) => base.replace(/^https?:/, '');
-  const short = (base) => base.replace(/^https:\/\//, '');
 
   function designs() {
     const file = fileLink();
@@ -99,10 +71,10 @@
     return own;
   }
 
-  /** The ID of a project; null when the text cannot be one. */
+  /** The ID of a project; null when the text cannot be one. Half an emoji cannot be in an address. */
   function readProject(text) {
     const id = String(text || '').trim();
-    return /^[^\s\/?#&:"'-]{0,60}$/.test(id) ? id : null;
+    return /^[^\s\/\\?#&:"'\ud800-\udfff-]{0,60}$/.test(id) ? id : null;
   }
 
   // ------------------------------------------------------------------ actions
@@ -118,8 +90,15 @@
     render();
   }
 
-  const create = () => open((list) => core.newIssueUrl(state.settings.base, state.settings.project, list));
-  const link = () => open((list) => core.linkPageUrl(state.settings.base, state.file.name, list));
+  const create = () => (connected.on() ? connected.create() : open((list) => core.newIssueUrl(state.settings.base, state.settings.project, list)));
+  const link = () => (connected.on() ? connected.link() : open((list) => core.linkPageUrl(state.settings.base, state.file.name, list)));
+
+  function refresh() {
+    state.links = null;
+    if (connected.on()) connected.refresh();
+    render();
+    send('refresh');
+  }
 
   function copy(text) {
     const box = h('textarea', { readonly: true, style: 'position:fixed;opacity:0' });
@@ -194,24 +173,32 @@
     return h('div', { class: 'body' }, h('h1', {}, t(state.settings ? 'settings' : 'setup')), h('p', { class: 'muted' }, t('setupWhy')),
       field('base', t('base'), { type: 'text', inputmode: 'url', placeholder: t('baseHint') }, () => {
         const base = readBase(state.draft.base);
-        return base ? good(t('baseUse', { base }) + (!state.settings && state.shared && base === state.shared.base ? ' ' + t('baseFile') : '')) : state.wrong.base ? bad(t('baseBad')) : good(t('baseHelp'));
+        return base ? good(t('opens', { base }) + (!state.settings && state.shared && base === state.shared.base ? ' ' + t('baseFile') : '')) : state.wrong.base ? bad(t('baseBad')) : good(t('baseHelp'));
       }),
-      field('project', t('project'), { type: 'text', placeholder: t('projectHint') }, () =>
+      field('project', t('projectId'), { type: 'text', placeholder: t('projectHint') }, () =>
         (readProject(state.draft.project) === null ? bad(t('projectBad')) : good(''))),
       state.file.key ? null : field('link', t('file'), { type: 'text', inputmode: 'url', placeholder: 'https://www.figma.com/design/…' }, () =>
         (state.wrong.link && !readFile(state.draft.link) ? bad(t('fileBad')) : good(t('fileHelp')))),
       h('p', { class: 'muted' }, t('saveWhere')),
       h('div', { class: 'actions' }, button(t('save'), save, { class: 'button button-main' }),
-        state.settings && fileLink() ? button(t('cancel'), () => { state.setup = false; toFocus = 'settings'; render(); }) : null));
+        state.settings && fileLink() ? button(t('cancel'), () => { state.setup = false; toFocus = 'settings'; render(); }) : null),
+      state.bad ? notice(state) : null, state.settings ? connected.settings() : null);
+  }
+
+  /** The names of the selected layers, or of the page. */
+  function chosen() {
+    const { total, layers, page } = state.target;
+    return total ? layers.slice(0, 5).map((layer) => layer.name).join(', ') + (total > 5 ? ' …' : '') : t('page', { name: page.name });
   }
 
   function heading() {
-    const { total, layers, page } = state.target;
-    if (!total) return [h('h1', {}, t('page', { name: page.name })), h('p', { class: 'muted' }, t('pageHint'))];
-    if (total === 1) return [h('h1', {}, layers[0].name)];
-    const names = layers.slice(0, 5).map((layer) => layer.name).join(', ') + (total > 5 ? ' …' : '');
-    return [h('h1', {}, t('layers', { n: total })), h('p', { class: 'muted' }, names)];
+    const { total } = state.target;
+    if (total > 1) return [h('h1', {}, t('layers', { n: total })), h('p', { class: 'muted chosen' }, chosen())];
+    return total ? [h('h1', { class: 'chosen' }, chosen())] : [h('h1', { class: 'chosen' }, chosen()), h('p', { class: 'muted' }, t('pageHint'))];
   }
+
+  /** One message at a time: { bad } or { info }. */
+  const notice = ({ bad, info }) => h('p', { class: bad ? 'notice notice-bad' : 'notice', role: bad ? 'alert' : 'status', id: 'news', tabindex: '-1' }, bad || info);
 
   function openedNotice() {
     const { url, fit, total, copied } = state.opened;
@@ -237,14 +224,14 @@
     return h('li', { class: 'issue' },
       textButton(issue.id, () => send('open', { url: issue.url }), { 'aria-label': t('openIssue', { id: issue.id }) }), ' ', issue.summary,
       name && !(own && state.target.total === 1) && issue.node !== state.target.page.id
-        ? h('div', {}, textButton(t('on', { name }), () => send('show', { id: issue.node }))) : null);
+        ? h('div', {}, textButton(t('on', { name }), () => send('show', { id: issue.node }), { id: 'on-' + issue.id + '-' + issue.node })) : null);
   }
 
   function linked() {
+    if (connected.on()) return connected.view();
     const list = state.links ? issues() : null;
-    return [h('div', { class: 'issues-head' }, h('h2', {}, t('issues')), textButton(t('refresh'), () => { state.links = null; render(); send('refresh'); })),
-      !list ? h('p', { class: 'muted' }, t('loading'))
-        : list.length ? h('ul', {}, list.map(issueRow)) : h('p', { class: 'muted' }, t('none') + ' ' + t('noneYet'))];
+    return [!list ? h('p', { class: 'muted' }, t('loading'))
+      : list.length ? h('ul', {}, list.map(issueRow)) : h('p', { class: 'muted' }, t('none') + ' ' + t('noneYet')), connected.hint()];
   }
 
   function oldLink() {
@@ -263,24 +250,60 @@
   }
 
   function main() {
-    return [h('div', { class: 'body' }, h('div', { id: 'heading' }, heading()),
-      state.offer ? offer() : askLink() ? oldLink() : h('div', { class: 'actions' }, button(t('create'), create, { class: 'button button-main' }), button(t('link'), link)),
-      state.bad ? h('p', { class: 'notice notice-bad', role: 'alert' }, state.bad) : null,
-      state.info ? h('p', { class: 'notice', role: 'status' }, state.info) : null,
-      state.opened ? openedNotice() : null, linked()),
-    h('footer', {}, h('span', { class: 'muted' }, short(state.settings.base) + (state.settings.project ? ' · ' + state.settings.project : '')),
+    const { base, project } = state.settings;
+    const account = connected.account();
+    return [h('div', { class: 'body' }, h('div', { id: 'heading', tabindex: '-1' }, heading()),
+      state.offer ? offer() : askLink() ? oldLink() : h('div', { class: 'actions' },
+        button(t('create'), create, { class: 'button button-main', id: 'do-create' }), button(t('link'), link, { id: 'do-link' })),
+      state.bad || state.info ? notice(state) : null,
+      state.opened ? openedNotice() : null,
+      h('div', { class: 'issues-head' }, h('h2', {}, t('issues')), textButton(t('refresh'), refresh)), h('div', { id: 'issues' }, linked())),
+    h('footer', {}, h('span', { class: 'muted' }, [short(base), project, account && account.name].filter(Boolean).join(' · ')),
       textButton(t('settings'), startSetup, { id: 'settings' }))];
   }
 
-  function render() {
-    if (!state.file || !state.target) return;
-    // everything is drawn again, and people who use the keyboard stay on their button
-    const had = root.contains(document.activeElement) ? document.activeElement.textContent : '';
-    root.replaceChildren(...[state.setup ? setup() : main()].flat());
-    const el = toFocus ? document.getElementById(toFocus) : had && [...root.querySelectorAll('button')].find((b) => b.textContent === had);
-    if (el) el.focus();
+  const keyOf = (el) => el.id || el.textContent;
+  /** Only the first screen takes the focus. After that it stays in the file when people work there while an answer arrives. */
+  const mayFocus = () => document.hasFocus() || !root.hasChildNodes();
+
+  /** Draws something again, and people who use the keyboard stay on their button. When it is gone they go on at the top. */
+  function draw(place, nodes) {
+    const may = mayFocus();
+    const had = place.contains(document.activeElement) ? keyOf(document.activeElement) : '';
+    place.replaceChildren(...nodes);
+    const el = toFocus ? document.getElementById(toFocus) : had && [...place.querySelectorAll('button')].find((b) => keyOf(b) === had);
+    const next = el || ((toFocus || had) && document.getElementById('heading'));
+    if (next && may) next.focus();
     toFocus = '';
   }
+
+  function render(focus) {
+    if (!state.file || !state.target || state.screen) return;
+    if (focus) toFocus = focus;
+    draw(root, [state.setup ? setup() : main()].flat());
+  }
+
+  /** The list changes when an answer arrives. Without a change nothing is drawn: a click that is on its way must find its button. */
+  function drawIssues(focus) {
+    const place = document.getElementById('issues');
+    const next = place && h('div', { id: 'issues' }, linked());
+    if (!place || next.isEqualNode(place)) return;
+    if (focus) toFocus = focus;
+    draw(place, next.childNodes);
+  }
+
+  /** A screen of plugin-common/views.js stays as it is until people leave it, whatever they select in the file and whatever arrives. */
+  function show(screen) {
+    const may = mayFocus();
+    Object.assign(state, { screen, opened: null, info: '', bad: '' });
+    root.replaceChildren(screen);
+    window.scrollTo(0, 0);
+    const first = screen.querySelector('[tabindex="-1"], input') || screen.querySelector('button');
+    if (may) first.focus();
+    if (may && first.select) first.select();
+  }
+
+  const connected = window.Connected({ state, question, fileLink, designs, chosen, inFile: issues, notice, show, render, drawIssues });
 
   // ------------------------------------------------------------------ messages from code.js
 
@@ -290,11 +313,20 @@
       state.link = m.link && core.parseUrl(m.link.url) ? m.link : null;
       Object.assign(state, { shared: readSettings(m.shared), own: readSettings(m.own), agreed: !!m.agreed });
       state.settings = pickSettings(m.choices || []);
+      Object.assign(state, { accounts: m.accounts || {}, projects: m.projects || {} });
       if (typeof m.saved === 'boolean') {
-        Object.assign(state, { setup: false, info: t(m.saved ? 'shared' : 'own') });
+        Object.assign(state, { setup: false, bad: '', info: t(m.saved ? 'shared' : 'own') });
         toFocus = 'settings';
       }
-      if (!state.settings || !fileLink()) startSetup();
+      if (typeof m.connected === 'boolean') {
+        const account = connected.account();
+        Object.assign(state, { screen: null, bad: '', info: account ? t('connectedAs', { base: short(state.settings.base), name: account.name }) : t('disconnected') });
+        // not the button: a second Enter would undo it
+        toFocus = state.setup ? 'connection' : 'news';
+      }
+      connected.sync(m.connected);
+      // what somebody types in the settings stays when the message is about something else
+      if (!state.setup && (!state.settings || !fileLink())) startSetup();
       else render();
     },
     target: (m) => {
@@ -302,19 +334,26 @@
       const key = (target) => JSON.stringify(target && [target.page.id, target.total, target.layers.map((l) => l.id)]);
       const other = key(before) !== key(m);
       if (other) Object.assign(state, { links: null, opened: null, info: '', bad: '' });
-      state.target = { page: m.page, total: m.total, layers: m.layers };
+      state.target = { page: m.page, total: m.total, layers: m.layers, around: m.around || [] };
       // typing in the settings goes on while the selection changes
       if (!before || (other && !state.setup)) render();
       // a layer got a new name: only the heading, so that the click that brings people back still finds its button
       else if (!state.setup && root.querySelector('#heading')) root.querySelector('#heading').replaceChildren(...heading());
+      connected.changed(other);
+      drawIssues();
     },
     links: (m) => {
-      // the click that brings people back to the plugin must find its button, so nothing is drawn again without a change
-      const same = JSON.stringify([state.links, state.names]) === JSON.stringify([m.links, m.names]);
       Object.assign(state, { links: m.links, names: m.names });
-      if (!same && !state.setup) render();
+      connected.changed();
+      drawIssues();
     },
-    failed: () => { state.bad = t('failed'); if (!state.setup) render(); }
+    names: (m) => connected.names(m.names),
+    failed: (m) => {
+      const storing = m.action === 'account';
+      Object.assign(state, { info: '', bad: t(storing ? 'storeFailed' : 'failed') });
+      if (storing) state.screen = null;
+      if (storing || !state.setup) render(storing && 'news');
+    }
   };
 
   window.addEventListener('message', (e) => {
@@ -322,8 +361,12 @@
     const m = e.data && e.data.pluginMessage;
     if (m && Object.prototype.hasOwnProperty.call(messages, m.type)) messages[m.type](m);
   });
-  // people come back from YouTrack: the new link may be there
-  window.addEventListener('focus', () => { if (state.file && !state.setup) send('refresh'); });
+  // people come back from YouTrack: the new link may be there. Where somebody types, nothing changes
+  window.addEventListener('focus', () => {
+    if (!state.file || state.setup || state.screen) return;
+    send('refresh');
+    connected.comeBack();
+  });
 
   send('ready');
 })();

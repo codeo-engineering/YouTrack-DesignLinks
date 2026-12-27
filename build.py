@@ -17,13 +17,13 @@
 The YouTrack app: copies figma-core.js to widgets/common/, writes dist/ with only the files YouTrack needs, checks them,
 and zips them to design-links.zip. Upload that file in YouTrack: Administration > Apps > Add app > Upload ZIP file.
 
-design-links-server-2025.zip is the same app for YouTrack Server 2025.3. That version has no async requests, so the function
-in server-2025/send.js waits for the answers of Figma. Its tab with all designs is in the settings of the project. JetBrains Marketplace gets only design-links.zip.
+design-links-server-2025.zip is the same app for YouTrack Server 2025.3. That version has no async requests, so the functions
+in server-2025/send.js wait for the answers. Its tab with all designs is in the settings of the project. JetBrains Marketplace gets only design-links.zip.
 
-The Figma plugin: puts styles and scripts into its one HTML file (Figma allows no others), writes dist-figma-plugin/ and
-zips it to issue-links-for-youtrack.zip. Import manifest.json from the unpacked folder in the Figma desktop app. Figma tells
-only private plugins the address of a file, so issue-links-for-youtrack-public.zip, the version for Figma Community, does not
-ask for it.
+The plugins for Figma (figma-plugin/) and FigJam (figjam-plugin/): puts styles and scripts into their one HTML file (Figma
+allows no others), writes dist-figma-plugin/ and dist-figjam-plugin/ and zips them. Import manifest.json from the unpacked
+folder in the Figma desktop app. Figma tells only private plugins the address of a file, so the packages that end in -public,
+the versions for Figma Community, do not ask for it.
 """
 import json
 import os
@@ -36,13 +36,11 @@ DIST = os.path.join(ROOT, 'dist')
 ZIP = os.path.join(ROOT, 'design-links.zip')
 OLD_DIST = os.path.join(ROOT, 'dist-server-2025')
 OLD_ZIP = os.path.join(ROOT, 'design-links-server-2025.zip')
-PLUGIN = os.path.join(ROOT, 'figma-plugin')
-PLUGIN_DIST = os.path.join(ROOT, 'dist-figma-plugin')
-PLUGIN_ZIP = os.path.join(ROOT, 'issue-links-for-youtrack.zip')
-PUBLIC_ZIP = os.path.join(ROOT, 'issue-links-for-youtrack-public.zip')
-FILES = ['manifest.json', 'settings.json', 'entity-extensions.json', 'backend.js', 'autolink.js', 'sync.js',
-         'design-sync.js', 'figma-api.js', 'figma-core.js', 'icon.svg', 'icon-dark.svg', 'LICENSE', 'NOTICE',
-         'THIRD-PARTY-NOTICES.txt']
+# folder: name of the package
+PLUGINS = {'figma-plugin': 'issue-links-for-youtrack', 'figjam-plugin': 'issue-cards-for-youtrack'}
+FILES = ['manifest.json', 'settings.json', 'entity-extensions.json', 'backend.js', 'editor.js', 'autolink.js', 'sync.js', 'removed.js', 'changed.js',
+         'automation-rule.js', 'pull-requests.js', 'automation.js', 'messages.js', 'design-sync.js', 'checks.js', 'status-field.js', 'remarks.js', 'figma-api.js',
+         'turns.js', 'paces.js', 'web.js', 'common.js', 'figma-core.js', 'icon.svg', 'icon-dark.svg', 'LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.txt']
 FORBIDDEN = ['127.0.0.1', 'localhost:', 'figd_', 'perm:', 'perm-', 'sk_', 'C:\\Users', 'BEGIN PRIVATE']
 
 
@@ -94,7 +92,8 @@ def main():
     pack(ZIP, files)
     print(f'Built {os.path.basename(ZIP)}: {manifest["title"]} {manifest["version"]}, {len(files)} files')
     old_server(files)
-    plugin(manifest['version'])
+    for folder, name in PLUGINS.items():
+        plugin(folder, name, manifest['version'])
 
 
 def old_server(files):
@@ -102,24 +101,26 @@ def old_server(files):
     if os.path.isdir(OLD_DIST):
         shutil.rmtree(OLD_DIST)
     shutil.copytree(DIST, OLD_DIST)
-    path = os.path.join(OLD_DIST, 'figma-api.js')
-    text = open(path, encoding='utf-8').read()
-    new = open(os.path.join(ROOT, 'server-2025', 'send.js'), encoding='utf-8').read().split(' */\n', 1)[1]
-    text, n = re.subn(r'/\*\* Sends the request after the transaction;.*?\n}\n', lambda m: new, text, flags=re.S)
-    if n != 1 or 'doAsync' in text:
-        raise SystemExit('figma-api.js: the function send was not found')
-    with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(text)
-    path = os.path.join(OLD_DIST, 'manifest.json')
-    text = open(path, encoding='utf-8').read()
-    # 2025.3 has no tabs on the page of a project, only in its settings
-    for old, new in ((r'"minYouTrackVersion": "[^"]+"', '"minYouTrackVersion": "2025.3.0"'), ('"PROJECT_TAB"', '"PROJECT_SETTINGS"'),
-                     ('The All designs tab of a project lists', 'The All designs tab in the settings of a project lists')):
-        text, n = re.subn(old, new, text)
-        if n != 1:
-            raise SystemExit(f'manifest.json: {old} was not found')
-    with open(path, 'w', encoding='utf-8', newline='\n') as f:
-        f.write(text)
+
+    def change(short, *pairs):
+        path = os.path.join(OLD_DIST, short)
+        text = open(path, encoding='utf-8').read()
+        for old, new in pairs:
+            text, n = re.subn(old, new, text, flags=re.S)
+            if n != 1:
+                raise SystemExit(f'{short}: {old} was not found')
+        with open(path, 'w', encoding='utf-8', newline='\n') as f:
+            f.write(text)
+        return text
+
+    send = open(os.path.join(ROOT, 'server-2025', 'send.js'), encoding='utf-8').read().split(' */\n', 1)[1]
+    text = change('web.js', (r'/\*\* Keeps what an async function needs\. \*/\n.*?(?=\nmodule\.exports)', lambda m: send), ('const WAITS = false;', 'const WAITS = true;'))
+    if 'doAsync' in text or 'invokeAsync' in text:
+        raise SystemExit('web.js: there is no async request in 2025.3')
+    change('widgets/common/page.js', ('const IS_2025 = false;', 'const IS_2025 = true;'))
+    # there are no tabs on the page of a project, only in its settings
+    change('manifest.json', (r'"minYouTrackVersion": "[^"]+"', '"minYouTrackVersion": "2025.3.0"'), ('"PROJECT_TAB"', '"PROJECT_SETTINGS"'),
+           ('The All designs tab of a project lists', 'The All designs tab in the settings of a project lists'))
     pack(OLD_ZIP, [(os.path.join(OLD_DIST, short), short) for _, short in files])
     print(f'Built {os.path.basename(OLD_ZIP)}, for YouTrack Server 2025.3')
 
@@ -132,40 +133,48 @@ def pack(target, files):
             z.write(full, short)
 
 
-def plugin(version):
-    source = lambda name: open(os.path.normpath(os.path.join(PLUGIN, name)), encoding='utf-8').read()
+def plugin(folder, name, version):
+    source = lambda path: open(os.path.normpath(os.path.join(ROOT, folder, path)), encoding='utf-8').read()
     page = source('ui.html')
     page = re.sub(r'<link rel="stylesheet" href="([^"]+)">', lambda m: '<style>\n' + source(m.group(1)) + '</style>', page)
     page = re.sub(r'<script src="([^"]+)"></script>', lambda m: '<script>\n' + source(m.group(1)) + '</script>', page)
     if re.search(r'(?:src|href)="', page) or page.count('</script>') != page.count('<script>'):
-        raise SystemExit('ui.html of the plugin still needs other files')
+        raise SystemExit(f'{folder}: ui.html still needs other files')
     manifest = json.loads(source('manifest.json'))
-    if manifest['networkAccess']['allowedDomains'] != ['none']:
-        raise SystemExit('The plugin says that it sends no requests')
-    if os.path.isdir(PLUGIN_DIST):
-        shutil.rmtree(PLUGIN_DIST)
-    os.makedirs(PLUGIN_DIST)
-    parts = {'manifest.json': source('manifest.json'), 'code.js': source('code.js'), 'ui.html': page,
+    code = source('code.js')
+    # the token of a person goes out in one place only: plugin-common/youtrack.js
+    if manifest['networkAccess']['allowedDomains'] != ['*'] or not manifest['networkAccess'].get('reasoning'):
+        raise SystemExit(f'{folder}: people connect their own YouTrack, so all addresses are allowed, with a reason')
+    if 'fetch(' in code or page.count('fetch(') != 1:
+        raise SystemExit(f'{folder}: only plugin-common/youtrack.js sends requests')
+    for word in ('XMLHttpRequest', 'WebSocket', 'EventSource', 'sendBeacon', 'innerHTML', 'eval('):
+        if word in code + page:
+            raise SystemExit(f'{folder} contains {word!r}')
+    dist = os.path.join(ROOT, 'dist-' + folder)
+    if os.path.isdir(dist):
+        shutil.rmtree(dist)
+    os.makedirs(dist)
+    parts = {'manifest.json': source('manifest.json'), 'code.js': code, 'ui.html': page,
              'LICENSE': open(os.path.join(ROOT, 'LICENSE'), encoding='utf-8').read(),
-             'NOTICE': open(os.path.join(ROOT, 'NOTICE'), encoding='utf-8').read()}
+             'NOTICE': open(os.path.join(ROOT, 'plugin-common', 'NOTICE'), encoding='utf-8').read()}
     files = []
-    for name, text in parts.items():
-        for word in FORBIDDEN + ['fetch(', 'XMLHttpRequest']:
+    for part, text in parts.items():
+        for word in FORBIDDEN:
             if word in text:
-                raise SystemExit(f'Plugin, {name} contains {word!r}')
-        full = os.path.join(PLUGIN_DIST, name)
+                raise SystemExit(f'{folder}, {part} contains {word!r}')
+        full = os.path.join(dist, part)
         with open(full, 'w', encoding='utf-8', newline='\n') as f:
             f.write(text)
-        files.append((full, 'issue-links-for-youtrack/' + name))
-    pack(PLUGIN_ZIP, files)
+        files.append((full, name + '/' + part))
+    pack(os.path.join(ROOT, name + '.zip'), files)
     public = {k: v for k, v in manifest.items() if k != 'enablePrivatePluginApi'}
-    with zipfile.ZipFile(PUBLIC_ZIP, 'w', zipfile.ZIP_DEFLATED) as z:
+    with zipfile.ZipFile(os.path.join(ROOT, name + '-public.zip'), 'w', zipfile.ZIP_DEFLATED) as z:
         for full, short in files:
             if full.endswith('manifest.json'):
                 z.writestr(short, json.dumps(public, indent=2) + '\n')
             else:
                 z.write(full, short)
-    print(f'Built {os.path.basename(PLUGIN_ZIP)}: {manifest["name"]} {version}, {len(files)} files')
+    print(f'Built {name}.zip: {manifest["name"]} {version}, {len(files)} files')
 
 
 if __name__ == '__main__':

@@ -23,6 +23,15 @@ const ICONS = {
   close: 'M4 4l8 8M12 4l-8 8',
   minus: 'M3 8h10',
   fit: 'M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3',
+  width: 'M2.5 3v10M13.5 3v10M5 8h6M6.8 6.2 5 8l1.8 1.8M9.2 6.2 11 8 9.2 9.8',
+  left: 'M10 3.5 5.5 8l4.5 4.5',
+  right: 'M6 3.5 10.5 8 6 12.5',
+  large: 'M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9',
+  comment: 'M2.5 3h11v8H8l-3 2.5V11H2.5z',
+  cards: 'M2.5 3h4.5v4H2.5zM9 3h4.5v4H9zM2.5 9h4.5v4H2.5zM9 9h4.5v4H9z',
+  card: 'M2.5 3h11v10h-11zM2.5 10.5h11',
+  code: 'M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5',
+  play: 'M5 3.5v9L12.5 8z',
   image: 'M2.5 3.5h11v9h-11zM2.5 10.5l3-3 2.5 2.5 2-2 3.5 3.5M10.5 6h.01'
 };
 
@@ -56,6 +65,19 @@ export function button(label, props = {}, iconName) {
 
 export function iconButton(iconName, label, props = {}) {
   return h('button', { type: 'button', title: label, 'aria-label': label, ...props, class: 'fd-icon-button ' + (props.class || '') }, icon(iconName));
+}
+
+/** A field for links that grows when somebody pastes several of them. Enter calls done, and Shift+Enter begins another line. */
+export function linkBox(done, props = {}) {
+  const box = h('textarea', { rows: 1, wrap: 'off', spellcheck: 'false', autocomplete: 'off', ...props, class: 'fd-input fd-links',
+    onkeydown: (e) => {
+      if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+      e.preventDefault();
+      done();
+    } });
+  box.fit = () => { box.rows = Math.min(Math.max(box.value.split('\n').length, 1), 6); };
+  box.addEventListener('input', box.fit);
+  return box;
 }
 
 /** Links leave the frame of the widget, so they always open a new tab. Only addresses of Figma and YouTrack go in. */

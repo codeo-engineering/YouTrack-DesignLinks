@@ -15,8 +15,9 @@
  */
 body { background: transparent; }
 *, *::before, *::after { box-sizing: border-box; }
-button, input, select { font: inherit; color: inherit; }
+button, input, select, textarea { font: inherit; color: inherit; }
 h2, p { margin: 0; }
+.fd-cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a { color: var(--ring-link-color); text-decoration: none; }
 a:hover { color: var(--ring-link-hover-color); text-decoration: underline; }
 :focus-visible { outline: 2px solid var(--ring-border-hover-color, #3574f0); outline-offset: 1px; }
@@ -34,10 +35,12 @@ a:hover { color: var(--ring-link-hover-color); text-decoration: underline; }
 .fd-button:disabled, .fd-icon-button:disabled { opacity: .55; cursor: default; }
 .fd-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--ring-icon-color); cursor: pointer; }
 .fd-icon-button:hover { background: var(--ring-hover-background-color); }
+.fd-icon-button[aria-pressed="true"] { background: var(--ring-selected-background-color); color: var(--ring-text-color); }
 .fd-busy .fd-icon { animation: fd-turn 1s linear infinite; }
 @keyframes fd-turn { to { transform: rotate(360deg); } }
 
 .fd-input { height: 28px; padding: 0 8px; border: 1px solid var(--ring-borders-color); border-radius: 4px; background: var(--ring-content-background-color); min-width: 0; }
+.fd-links { height: auto; padding: 3px 8px; line-height: 20px; resize: none; white-space: pre; overflow-x: hidden; }
 .fd-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; padding: 6px 10px; border-radius: 4px; background: var(--ring-sidebar-background-color); overflow-wrap: anywhere; }
 .fd-notice-error { box-shadow: inset 3px 0 0 var(--ring-icon-error-color, #db3b4b); }
 

@@ -31,7 +31,7 @@ class WS:
         rest = url.split('://', 1)[1]
         hostport, path = rest.split('/', 1)
         host, port = hostport.split(':')
-        self.s = socket.create_connection((host, int(port)), timeout=60)
+        self.s = socket.create_connection((host, int(port)), timeout=120)
         key = base64.b64encode(os.urandom(16)).decode()
         self.s.sendall((f'GET /{path} HTTP/1.1\r\nHost: {hostport}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
                         f'Sec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n').encode())
@@ -152,6 +152,10 @@ class Page:
                     return True
             except RuntimeError:
                 pass
+            # a file with a mistake in it never gets ready
+            broken = [line for line in self.log if line.startswith('EXC SyntaxError')]
+            if broken:
+                raise RuntimeError(broken[0])
             time.sleep(0.1)
         raise TimeoutError(expr)
 
@@ -174,12 +178,14 @@ class Page:
                        'if (y0 < 64 || y0 + r0.height > innerHeight) el.scrollIntoView({ block: "center" });'
                        'let r = el.getBoundingClientRect(); let x = r.left, y = r.top; let w = el.ownerDocument.defaultView;'
                        'while (w !== window) { const f = w.frameElement.getBoundingClientRect(); x += f.left; y += f.top; w = w.parent; }'
-                       'return { x, y, w: r.width, h: r.height, text: el.textContent.trim().slice(0, 80) }; })(' + self.FIND + ')')
+                       'return { x, y, w: r.width, h: r.height, text: el.textContent.trim().slice(0, 80),'
+                       ' inside: r.top + r.height / 2 < el.ownerDocument.defaultView.innerHeight }; })(' + self.FIND + ')')
 
     def click(self, sel, wait=0.9, count=True):
         end = time.time() + 8
         b = self.box(sel)
-        while not b and time.time() < end:
+        # the frame of a widget may still have to grow with its content
+        while not (b and b['inside']) and time.time() < end:
             time.sleep(0.15)
             b = self.box(sel)
         if not b:

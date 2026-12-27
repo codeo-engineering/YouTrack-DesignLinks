@@ -2,10 +2,10 @@
   "$schema": "https://json.schemastore.org/youtrack-app.json",
   "name": "design-links",
   "title": "Design Links for Figma",
-  "description": "Link Figma designs to issues and see them where the work happens. Paste a link to a design in the Designs panel of an issue, in its description or in a comment: the issue shows a preview, when the design changed last, and whether it is ready for development. Open a design in the viewer to zoom, pan and go through its frames without leaving YouTrack, or add a live view of the design to the issue as a comment. The app keeps names, previews and statuses up to date. It can add a link to the issue to the Dev resources of the design in Figma, set a custom field, add a comment or run a command when a design becomes ready for development. The All designs tab of a project lists all linked designs. With Issue Links for YouTrack, a plugin for the Figma editor, designers create issues and link designs without leaving their file. The YouTrack server sends requests only to api.figma.com, with the access token that an administrator enters in the settings. Browsers load previews and the live view from the servers of Figma.",
-  "version": "1.0.0",
+  "description": "Link Figma designs to issues and see them where the work happens. Paste links to designs in the Designs panel of an issue, in its description or in a comment: the issue shows a preview, when the design changed last, and whether it is ready for development. In the viewer you zoom, go through the frames and the linked designs, and read the open comments and the annotations from Figma beside the picture. Add a short note to a design, move the most important one to the front, and see it above the fields of the issue. From there one click leads to Dev Mode or to the prototype in Figma, and the live design can be added to the issue as a comment. The app keeps names, previews and statuses up to date and shows the status in a custom field for searches and boards. The All designs tab of a project lists all linked designs. Its Automation section has rules for what happens to them: when a design is linked, becomes ready for development, is completed or changes, or when there is a pull request, the app changes a field, adds a tag or a comment, sends an e-mail, or posts to Slack or Microsoft Teams. With two plugins for Figma and FigJam, people create and link issues without leaving their file, and put issues on a board as cards.\n\nWhat leaves YouTrack: the server asks api.figma.com for the linked designs, with the access token that an administrator enters. If you turn on \"Show the issue in Figma\", the ID, the summary and the address of the issue go there, too. If you make rules for Slack (slack.com) or for your Microsoft Teams workflow, these messages contain the ID, the summary and the address of the issue, the names and addresses of the designs or pull requests, the names of the Figma files, the name of the person who changed the design, and the text of the rule. A test message contains the name of the project. Issues with restricted visibility appear without their summary. With the plugin Issue Cards, people put the ID, summary, state, assignee, priority and type of issues into a file at Figma, too. Browsers load previews and the live view from the servers of Figma. Codeo receives nothing. Privacy policy: https://github.com/codeo-engineering/YouTrack-DesignLinks/blob/main/docs/marketplace/privacy.md",
+  "version": "1.1.0",
   "minYouTrackVersion": "2026.2.0",
-  "changeNotes": "1.0.0: First version.",
+  "changeNotes": "1.1.0: Automation for each project: rules change fields, add tags and comments, send e-mails, and post to Slack and Microsoft Teams when a design is linked, becomes ready for development, is completed or changes, or when there is a pull request. They replace the settings for comments and for the command of version 1.0.0; if you used these, make a rule for the same under All designs > Automation. The viewer shows open comments and annotations from Figma, fills the width or the whole window, and goes from one design to the next. Link several designs at once, add notes, change their order, and see the first design above the fields of the issue. A second Figma account for files of others. New links to Dev Mode and to the prototype. Changes in Figma usually arrive within one to three minutes, and within seconds when you open the issue. The badge Updated follows you to every browser. The plugin for Figma can show and change issues, and a second one puts issues on FigJam boards. The page in the main menu has the name of the app.\n1.0.0: First version.",
   "vendor": {
     "name": "Codeo"
   },
@@ -22,6 +22,16 @@
       "permissions": ["READ_ISSUE"]
     },
     {
+      "key": "design-preview",
+      "name": "Design preview",
+      "description": "The first Figma design of the issue, above its fields. It appears when a custom field with the word design in its name has the status of the designs.",
+      "extensionPoint": "ISSUE_FIELD_PANEL_FIRST",
+      "indexPath": "preview/index.html",
+      "guard": "({ entity }) => Object.entries(entity.fields || {}).some(([name, field]) => !!field && /design|tasar/i.test(name) && ['Linked', 'Ready for dev', 'Completed'].includes(field.value))",
+      "expectedDimensions": { "height": 190 },
+      "permissions": ["READ_ISSUE"]
+    },
+    {
       "key": "project-designs",
       "name": "All designs",
       "description": "All Figma designs linked to issues of the project.",
@@ -31,7 +41,7 @@
     },
     {
       "key": "link-design",
-      "name": "Link Figma designs",
+      "name": "Design Links for Figma",
       "description": "Links designs from Figma to an issue. The plugin Issue Links for YouTrack opens this page.",
       "extensionPoint": "MAIN_MENU_ITEM",
       "indexPath": "link/index.html",

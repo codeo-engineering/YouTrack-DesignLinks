@@ -1,6 +1,7 @@
 dist/
 release/
 dist-figma-plugin/
+dist-figjam-plugin/
 dist-server-2025/
 *.zip
 __pycache__/
