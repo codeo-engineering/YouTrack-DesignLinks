@@ -33,7 +33,7 @@
 </ol>
 <ul>
 <li>Rules act within a few minutes: fields, tags, comments and e-mails first, then the messages to Slack and Teams. A change counts when the design has rested for 15 minutes, or after two hours of work, so that not every save sends a message.</li>
-<li>Rules act as YouTrack's workflow account. When another workflow does not allow a change, the rule tries it several times, gives it up, and says so in its row. When Slack or Teams does not answer, the messages wait for up to a day and go out a few minutes after it answers again. When it answers with a problem of its own, the app tries again for about five hours. When the answer to a message does not come in time, the message may have arrived all the same. So the app sends it only one more time.</li>
+<li>Rules act as YouTrack's workflow account. When another workflow does not allow a change, the rule tries it several times, gives it up, and says so in its row. When Slack or Teams does not answer, the messages wait for up to a day and go out a few minutes after it answers again. When it answers with a problem of its own, the app tries again for about five hours. When the answer to a message does not come in time, or when Slack reports an internal error, the message may have arrived all the same. So the app sends it only one more time.</li>
 <li>Comments of rules show the name and the link of the design or pull request to everybody who can read the issue, in help desk projects also to the person who asked.</li>
 <li>When a rule adds a tag that does not exist yet, the app creates the tag in your name as soon as you save the rule. Everybody sees this tag, and anybody who can change an issue can take it off. If you want to use a tag that exists already, share it with everybody first.</li>
 <li>The rule for pull requests needs a connection between the project and its Git server: project settings, <b>Version Control</b>.</li>
@@ -44,7 +44,7 @@
 <p>Two free plugins for Figma belong to the app. <b>Issue Links for YouTrack</b> is for design files and Dev Mode, <b>Issue Cards for YouTrack</b> is for FigJam. The app works without them. Each designer who wants a plugin adds it to Figma:</p>
 <ol start="14">
 <li><b>Download the plugin.</b> Get <code>issue-links-for-youtrack.zip</code> or <code>issue-cards-for-youtrack.zip</code> from the <a href="https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest">release page</a>, and unpack it to a folder that stays where it is.</li>
-<li><b>Add it to Figma.</b> Open a file in the Figma desktop app, choose <b>Plugins &gt; Development &gt; Import plugin from manifest…</b>, and select <code>manifest.json</code> in the folder.</li>
+<li><b>Add it to Figma.</b> Open a file in the Figma desktop app, choose <b>Plugins &gt; Development &gt; Import plugin from manifest…</b>, and select <code>manifest.json</code> in the folder. In this window you can choose only a manifest file, not the ZIP file. If you find none, unpack the ZIP file first.</li>
 <li><b>Start it.</b> Paste the address of any page of your YouTrack. To work inside Figma, connect the plugin to YouTrack as described below.</li>
 </ol>
 <p>What you can do then:</p>

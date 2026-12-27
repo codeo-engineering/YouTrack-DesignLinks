@@ -111,8 +111,8 @@ const requests = {
   comments: (key) => ({ path: file(key) + '/comments', parts: ['comments'] }),
   /** Pages and what is directly on them. */
   pages: (key) => ({ path: file(key), query: { depth: '2' }, parts: ['document'] }),
-  /** Addresses of PNG pictures by node id; null for nodes that cannot be drawn. */
-  images: (key, ids, scale) => ({ path: '/v1/images/' + encodeURIComponent(key), query: { ids: ids.join(','), format: 'png', scale: String(scale) }, parts: ['images'] }),
+  /** Addresses of pictures by node id; null for nodes that cannot be drawn. format: png, or jpg for large pictures, which are about half as large then. */
+  images: (key, ids, scale, format) => ({ path: '/v1/images/' + encodeURIComponent(key), query: { ids: ids.join(','), format: format || 'png', scale: String(scale) }, parts: ['images'] }),
   devResources: (key, node) => ({ path: file(key) + '/dev_resources', query: { node_ids: node }, parts: ['dev_resources'] }),
   addDevResource: (key, node, name, url) => ({ method: 'POST', path: '/v1/dev_resources',
     body: { dev_resources: [{ name: name, url: url, file_key: key, node_id: node }] }, parts: ['links_created', 'errors'] }),

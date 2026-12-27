@@ -79,7 +79,9 @@ export function createFigma(base) {
   };
   const find = (node, id) => (node.id === id ? node : (node.children || []).map((c) => find(c, id)).find(Boolean) || null);
   const cut = (node, depth) => node && ({ ...node, children: depth > 0 && node.children ? node.children.map((c) => cut(c, depth - 1)) : undefined });
-  const picture = (file, name, w, h, scale) => `${base}/dev/picture?w=${w}&h=${h}&hue=${file.hue}&scale=${scale}&name=${encodeURIComponent(name)}`;
+  // figma.slow: how many seconds the browser waits for pictures, by their scale. The real server sends a few hundred kilobytes a second
+  // figma.blocked(scale): addresses of pictures that do not work
+  const picture = (file, name, w, h, scale) => (figma.blocked && figma.blocked(Number(scale)) ? 'http://127.0.0.1:9/' + encodeURIComponent(name) : `${base}/dev/picture?w=${w}&h=${h}&hue=${file.hue}&scale=${scale}&name=${encodeURIComponent(name)}${figma.slow && figma.slow[scale] ? '&wait=' + figma.slow[scale] : ''}`);
   /** The parents of the nodes, and the nodes with so many levels of children. */
   const path = (node, ids, depth) => {
     if (ids.includes(node.id)) return cut(node, depth);

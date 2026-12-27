@@ -6,7 +6,7 @@ YouTrack Server 2025.3 cannot install the app from JetBrains Marketplace, becaus
 
 ## Install it
 
-Upload the ZIP file under **Administration > Apps > Add app… > Upload ZIP file…**. Then follow [Installation and use](INSTALLATION.md). A few things are different in YouTrack 2025.3:
+Upload the ZIP file under **Administration > Apps > Add app… > Upload ZIP file…**. Then follow [Installation and use](INSTALLATION.md). To update the app, upload the new ZIP file in the same place: the linked designs, the settings and the rules stay. A few things are different in YouTrack 2025.3:
 
 | Where | What is different |
 | --- | --- |
@@ -27,4 +27,4 @@ After the upgrade to YouTrack 2026.2 or later, install Design Links for Figma fr
 
 ## What was tried
 
-Version 1.1.0 was tried on YouTrack Server 2025.3 with everything that the app can do, with the same test servers for Figma, Slack and Teams as described at the end of [Installation and use](INSTALLATION.md).
+Version 1.1.0 was tried on YouTrack Server 2025.3 with everything that the app can do, with the same test servers for Figma, Slack and Teams as described at the end of [Installation and use](INSTALLATION.md). Version 1.1.1 was installed over it, and the viewer, the only part that changed, was tried again.

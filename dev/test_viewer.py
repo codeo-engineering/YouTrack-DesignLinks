@@ -13,6 +13,7 @@
 # limitations under the License.
 
 """Tests of the viewer in its three places: opened from the panel, from the preview above the fields, and in the whole window."""
+import json
 import time
 from urllib.parse import quote
 
@@ -48,8 +49,32 @@ def wheel(page, dy, dx=0, mods=0):
     time.sleep(0.3)
 
 
-def on_stage(page, key):
+def type_key(page, key):
     page.js(f"{STAGE}.dispatchEvent(new KeyboardEvent('keydown', {{ key: '{key}', bubbles: true }}))")
+
+
+def on_stage(page):
+    """The picture that people see: its frame and its scale."""
+    return page.js(f"(() => {{ const i = {IMAGE}; if (!i || i.hidden || !i.naturalWidth) return ''; const q = new URL(i.src).searchParams; return q.get('name') + ' ' + q.get('scale'); }})()")
+
+
+def words(page):
+    return page.js(f"{F}.querySelector('.fd-stage-message').textContent")
+
+
+def choose(page, name):
+    page.js(f"[...{F}.querySelectorAll('.fd-frames button')].find((b) => b.title === {name!r}).click()")
+
+
+def questions(page, since=0):
+    """What the app has asked Figma for pictures: how many frames, scale and format."""
+    return page.js(f"world.figma.log.slice({since}).filter((r) => r.path.startsWith('/v1/images/')).map((r) => r.query.ids.split(',').length + ' at ' + r.query.scale + ' ' + r.query.format)")
+
+
+def with_frames(page, frames):
+    """Other frames in the file of the website: (id, name, width, height)."""
+    page.js("world.figma.files.%s.pages[0].children = %s.map(([id, name, width, height]) => ({ id, name, type: 'FRAME', lastModified: '2026-01-01T00:00:00Z', absoluteBoundingBox: { x: 0, y: 0, width, height } }))"
+            % (SITE, json.dumps(frames)))
 
 
 def panel_page(query='', width=1200, height=820):
@@ -63,7 +88,7 @@ def viewer():
     try:
         press(page, 'open:' + SITE)
         page.until(f"{F}.querySelectorAll('.fd-frames button').length === 2 && {F}.querySelector('.fd-frames img')")
-        page.until(f"{IMAGE}.naturalWidth === 2880")
+        page.until(f"{IMAGE}.naturalWidth === 1440")
         shot(page, 'viewer')
         pages = f"[...{F}.querySelectorAll('.fd-viewer-tools a.fd-button')].filter((a) => !a.hidden).map((a) => a.textContent + ' ' + a.href.replace('https://www.figma.com/', '')).join(', ')"
         site = SITE + '/Website-2027?node-id='
@@ -79,16 +104,16 @@ def viewer():
         check(abs(place(page)['x'] - before['x'] + 70) < 2, 'also to the side')
         wheel(page, 9000)
         check(place(page)['y'] + place(page)['h'] >= 50, 'the picture never leaves the screen')
-        on_stage(page, '0')
+        type_key(page, '0')
         before = place(page)
         box = page.box('css:.fd-stage')
         for kind, dx in (('mousePressed', 0), ('mouseMoved', 60), ('mouseReleased', 60)):
             page.cmd('Input.dispatchMouseEvent', type=kind, x=box['x'] + 300 + dx, y=box['y'] + 200, button='left', buttons=1, clickCount=1)
         check(abs(place(page)['x'] - before['x'] - 60) < 2, 'dragging moves the picture')
-        on_stage(page, '0')
+        type_key(page, '0')
         check(level(page) == fitted and place(page) == before, '0 fits the picture')
         page.js(f"{F}.querySelectorAll('.fd-frames button')[1].click()")
-        page.until(f"{IMAGE}.naturalWidth === 780")
+        page.until(f"{IMAGE}.naturalWidth === 390")
         check(f'Open in Figma design/{site}1-3' in page.js(pages), 'the links follow the frame: ' + page.js(pages))
         page.key('Escape', wait=0.5)
         check(page.js(f"!!{F}.querySelector('.fd-card') && !document.querySelector('.modal')"), 'Escape closes the viewer')
@@ -101,16 +126,16 @@ def viewer():
         # Figma answers only a few requests a minute, so nothing is asked twice
         asked = page.js('world.figma.log.length')
         press(page, 'open:' + SITE)
-        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 2 && {IMAGE}.naturalWidth === 2880")
+        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 2 && {IMAGE}.naturalWidth === 1440")
         page.js(f"{F}.querySelectorAll('.fd-frames button')[1].click()")
-        page.until(f"{IMAGE}.naturalWidth === 780")
+        page.until(f"{IMAGE}.naturalWidth === 390")
         check(page.js('world.figma.log.length') == asked, page.js(f'world.figma.log.slice({asked}).map((r) => r.path)'))
         page.key('Escape', wait=0.5)
         page.click('Sync')
         page.until(f"!{F}.querySelector('.fd-busy')")
         asked = page.js('world.figma.log.length')
         press(page, 'open:' + SITE)
-        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 2 && {IMAGE}.naturalWidth === 2880")
+        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 2 && {IMAGE}.naturalWidth === 1440")
         check(page.js('world.figma.log.length') == asked + 3, 'after Sync everything is asked for again')
         check(not page.log, page.log[:3])
     finally:
@@ -125,6 +150,339 @@ def viewer():
         shot(page, 'viewer-guest')
         check(not page.log, page.log[:3])
         return 'viewer'
+    finally:
+        page.close()
+
+
+def viewer_quick():
+    """Figma needs seconds for a large picture. So a frame is on the screen at once with the picture that is there, and never with the one of another frame."""
+    page = panel_page()
+    try:
+        with_frames(page, [('1:2', 'Home, desktop', 1440, 1024), ('1:3', 'Home, phone', 390, 844), ('1:4', 'Icon', 24, 24)])
+        page.js("world.figma.slow = { 1: 2.5 }")
+        press(page, 'open:' + SITE)
+        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 3 && {IMAGE}.naturalWidth === 475")
+        check(words(page) == 'Loading a sharper picture…', words(page))
+        before = place(page)
+        page.until(f"{IMAGE}.naturalWidth === 1440")
+        after = place(page)
+        check(words(page) == '' and all(abs(after[k] - before[k]) < 2 for k in before), ('the sharper one takes the same place', before, after, words(page)))
+        # the small picture is in the list already
+        choose(page, 'Home, phone')
+        time.sleep(0.25)
+        check(on_stage(page) == 'Home, phone 0.33', ('at once', on_stage(page)))
+        page.until(f"{IMAGE}.naturalWidth === 390")
+        # and back again: nobody waits for what was there before
+        choose(page, 'Home, desktop')
+        time.sleep(0.25)
+        check(on_stage(page) == 'Home, desktop 1' and words(page) == '', ('back at once', on_stage(page), words(page)))
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    # a frame without any picture so far
+    page = panel_page()
+    try:
+        with_frames(page, [('1:2', 'Home, desktop', 1440, 1024), ('1:3', 'Home, phone', 390, 844), ('1:4', 'Icon', 24, 24)])
+        page.js("world.figma.slow = { 1: 2.5 }")
+        press(page, 'open:' + SITE)
+        page.until(f"{IMAGE}.naturalWidth === 475")
+        choose(page, 'Icon')
+        time.sleep(0.4)
+        check(on_stage(page) == '' and words(page) == 'Loading the picture…', ('another frame must not look like this one', on_stage(page), words(page)))
+        # the sharper one is faster here, and the other one does not take its place later
+        page.until(f"{IMAGE}.naturalWidth === 48")
+        time.sleep(2.5)
+        check(abs(place(page)['w'] - 48) < 1, 'an icon is twice as large as in Figma, and sharp')
+        shot(page, 'viewer-icon')
+        wide = page.js(f"[...{F}.querySelectorAll('.fd-frames img')].map((i) => [i.naturalWidth, getComputedStyle(i).objectFit])")
+        check(wide[2] == [24, 'scale-down'], ('the list does not blow it up', wide))
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    # in the narrow window of YouTrack the small pictures have enough: nobody asks for more until somebody zooms in
+    page = panel_page('&narrow', 1440, 810)
+    try:
+        with_frames(page, [('1:2', 'Home, desktop', 1440, 1024), ('1:5', 'Prices', 1440, 1024)])
+        asked = page.js('world.figma.log.length')
+        press(page, 'open:' + SITE)
+        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 2 && {IMAGE}.naturalWidth === 475")
+        choose(page, 'Prices')
+        time.sleep(0.8)
+        check(on_stage(page) == 'Prices 0.33' and words(page) == '' and questions(page, asked) == ['1 at 0.33 png', '2 at 0.33 png'], ('the frame on the stage goes first', on_stage(page), words(page), questions(page, asked)))
+        page.js("world.figma.slow = { 1: 1.5 }")
+        for _ in range(4):
+            wheel(page, -240, mods=2)
+        before, zoomed = place(page), level(page)
+        page.until(f"/sharper/.test({F}.querySelector('.fd-stage-message').textContent)")
+        page.until(f"{IMAGE}.naturalWidth >= 1440")
+        after = place(page)
+        check(all(abs(after[k] - before[k]) < 3 for k in before) and abs(level(page) - zoomed) <= 1, ('the design stays where it is', before, after, zoomed, level(page)))
+        check(words(page) == '' and len(questions(page, asked)) == 3, (words(page), questions(page, asked)))
+        # what people have to read stays while a picture comes
+        page.js("world.figma.slow = { 1: 1.5, 2: 1.5 }")
+        page.click('Link this frame')
+        page.until(f"/is linked to the issue now/.test({F}.querySelector('.fd-stage-message').textContent)")
+        for _ in range(4):
+            wheel(page, -240, mods=2)
+        page.until(f"{IMAGE}.naturalWidth === 2880")
+        time.sleep(0.8)
+        check('is linked to the issue now' in words(page), words(page))
+        # Figma says no: the picture stays, and the message says why
+        page.js("world.figma.limited = 40")
+        choose(page, 'Home, desktop')
+        for _ in range(4):
+            wheel(page, -240, mods=2)
+        page.until(f"/limit/i.test({F}.querySelector('.fd-stage-message').textContent)")
+        time.sleep(1)
+        refused = page.js("world.figma.log.length")
+        wheel(page, 60)
+        time.sleep(1)
+        check(on_stage(page) == 'Home, desktop 0.33' and page.js("world.figma.log.length") == refused, ('and nobody asks again and again', on_stage(page)))
+        check(not page.log, page.log[:3])
+        return 'viewer with a slow Figma'
+    finally:
+        page.close()
+
+
+def viewer_many():
+    """A file with many frames: Figma answers only a few questions about pictures a minute."""
+    page = panel_page()
+    try:
+        with_frames(page, [(f'2:{n}', f'Step {n}', 390, 844) for n in range(1, 71)])
+        page.js("world.figma.slow = { 1: 0.4 }")
+        asked = page.js('world.figma.log.length')
+        press(page, 'open:' + SITE)
+        page.until(f"{IMAGE}.naturalWidth === 390 && {F}.querySelectorAll('.fd-frames img').length === 12")
+        check(questions(page, asked) == ['1 at 1 png', '12 at 0.57 png'], questions(page, asked))
+        # somebody goes through them, one after the other
+        for n in range(2, 13):
+            choose(page, f'Step {n}')
+            time.sleep(0.2)
+            check(on_stage(page).startswith(f'Step {n} '), (f'step {n} at once', on_stage(page)))
+            page.until(f"{IMAGE}.naturalWidth === 390")
+            time.sleep(0.5)
+        since = questions(page, asked)[2:]
+        check(len(since) <= 5, ('the next ones are asked for together', since))
+        # rows have their height from the beginning, so nobody hits another frame while pictures come
+        high = page.js(f"[...{F}.querySelectorAll('.fd-frames button')].map((b) => Math.round(b.getBoundingClientRect().height))")
+        check(len(set(high)) == 1 and high[0] > 90, high)
+        # the other end of the list
+        before = page.js('world.figma.log.length')
+        page.js(f"{F}.querySelector('.fd-frames').scrollTop = 1e6")
+        last = f"{F}.querySelector('.fd-frames button:last-of-type')"
+        page.until(f"!!{last}.querySelector('img')")
+        time.sleep(1)
+        ids = page.js(f"world.figma.log.slice({before}).filter((r) => r.path.startsWith('/v1/images/')).map((r) => r.query.ids)")
+        check(len(ids) == 1 and ids[0].endswith('2:70') and '2:30,' not in ids[0], ('only the ones that people see', ids))
+        choose(page, 'Step 70')
+        time.sleep(0.25)
+        check(on_stage(page).startswith('Step 70 '), on_stage(page))
+        shot(page, 'viewer-many')
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    # photos: a picture with so many pixels would take ten seconds as a PNG
+    page = panel_page('', 1920, 1000)
+    try:
+        with_frames(page, [('1:2', 'Beach', 1920, 1080), ('1:3', 'Hotel', 1920, 1080)])
+        asked = page.js('world.figma.log.length')
+        press(page, 'open:' + SITE)
+        page.until(f"{IMAGE}.naturalWidth === 1920")
+        check(questions(page, asked) == ['1 at 1 jpg', '2 at 0.25 png'], questions(page, asked))
+        check(not page.log, page.log[:3])
+        return 'viewer of a file with many frames'
+    finally:
+        page.close()
+
+
+def viewer_trouble():
+    """Pictures that do not come. Figma counts the questions of all people together, so the viewer asks once more at most."""
+    page = panel_page()
+    try:
+        with_frames(page, [('1:2', 'Home, desktop', 1440, 1024), ('1:3', 'Home, phone', 390, 844), ('1:4', 'Prices', 1440, 1024), ('1:5', 'Terms', 1440, 1024)])
+        # a computer without internet access: only the server reaches Figma
+        page.cmd('Network.enable')
+        page.cmd('Network.setBlockedURLs', urls=['*/dev/picture?*'])
+        asked = page.js('world.figma.log.length')
+        press(page, 'open:' + SITE)
+        page.until(f"/could not load the picture/.test({F}.querySelector('.fd-stage-message').textContent)")
+        for dy in (-120, 60, 60, -120):
+            wheel(page, dy, mods=2)
+            time.sleep(0.7)
+        check(len(questions(page, asked)) == 3 and 'could not load' in words(page), ('two for the picture, one for the list', questions(page, asked), words(page)))
+        choose(page, 'Prices')
+        page.until(f"/could not load the picture/.test({F}.querySelector('.fd-stage-message').textContent)")
+        time.sleep(1.5)
+        check(len(questions(page, asked)) == 3, ('and none for the next frame', questions(page, asked)))
+        # the internet is there again
+        page.cmd('Network.setBlockedURLs', urls=[])
+        choose(page, 'Home, phone')
+        page.until(f"{IMAGE}.naturalWidth === 390")
+        check(on_stage(page) == 'Home, phone 1' and words(page) == '', (on_stage(page), words(page)))
+        # the download of the sharp picture breaks off once
+        choose(page, 'Prices')
+        page.until(f"{IMAGE}.naturalWidth === 1440")
+        page.js("(() => { let left = 1; world.figma.blocked = (scale) => scale === 2 && left-- > 0; })()")
+        asked = page.js('world.figma.log.length')
+        for _ in range(4):
+            wheel(page, -240, mods=2)
+        page.until(f"{IMAGE}.naturalWidth === 2880")
+        check(on_stage(page) == 'Prices 2' and words(page) == '' and questions(page, asked) == ['1 at 2 jpg'] * 2, (on_stage(page), words(page), questions(page, asked)))
+        page.js("world.figma.blocked = null")
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    # a frame that Figma cannot draw follows the one on the stage
+    page = panel_page()
+    try:
+        with_frames(page, [('1:2', 'Home, desktop', 1440, 1024), ('1:3', 'Home, phone', 390, 844), ('1:4', 'Empty', 1440, 1024), ('1:5', 'Prices', 1440, 1024)])
+        page.js(f"world.figma.files.{SITE}.pages[0].children[2].hidden = true")
+        press(page, 'open:' + SITE)
+        page.until(f"{IMAGE}.naturalWidth === 1440")
+        choose(page, 'Home, phone')
+        page.until(f"{IMAGE}.naturalWidth === 390")
+        time.sleep(1)
+        asked = page.js('world.figma.log.length')
+        for dy in (60, -60, 60, -60):
+            wheel(page, dy)
+            time.sleep(0.7)
+        check(questions(page, asked) == [], ('nobody asks for it again and again', questions(page, asked)))
+        choose(page, 'Empty')
+        page.until(f"/has no picture/.test({F}.querySelector('.fd-stage-message').textContent)")
+        check(on_stage(page) == '', on_stage(page))
+        # a limit of Figma: the message comes back, and the viewer goes on by itself
+        choose(page, 'Home, desktop')
+        page.until(f"{IMAGE}.naturalWidth === 1440")
+        # the stand-in for YouTrack has a clock of its own, which is ahead. It has to be right for the end of the pause
+        page.js("world.clock = Date.now() - world.ahead; world.figma.limited = 2")
+        for _ in range(4):
+            wheel(page, -240, mods=2)
+        page.until(f"/limit/i.test({F}.querySelector('.fd-stage-message').textContent)")
+        type_key(page, '0')
+        time.sleep(0.9)
+        check(words(page) == '', ('this picture is enough for the whole design', words(page)))
+        for _ in range(4):
+            wheel(page, -240, mods=2)
+        page.until(f"/limit/i.test({F}.querySelector('.fd-stage-message').textContent)")
+        page.js("world.clock = 0; world.figma.limited = 0")
+        page.until(f"{IMAGE}.naturalWidth === 2880", 20)
+        check(words(page) == '', words(page))
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    # somebody opens a file during a limit: its frames come by themselves, too
+    page = panel_page()
+    try:
+        page.js("world.clock = Date.now() - world.ahead; world.figma.limited = 2")
+        press(page, 'open:' + SITE)
+        page.until(f"/limit/i.test({F}.querySelector('.fd-stage-message').textContent)")
+        page.js("world.clock = 0; world.figma.limited = 0")
+        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 2 && {IMAGE}.naturalWidth === 1440", 25)
+        check(on_stage(page) == 'Home, desktop 1' and words(page) == '', (on_stage(page), words(page)))
+        check(not page.log, page.log[:3])
+        return 'viewer without pictures'
+    finally:
+        page.close()
+
+
+def viewer_lists():
+    """Long lists, and designs of unusual sizes."""
+    page = panel_page()
+    try:
+        # every fifth one is an icon, so there are two kinds of questions
+        with_frames(page, [(f'2:{n}', f'Step {n}', *((24, 24) if n % 5 == 0 else (390, 844))) for n in range(1, 201)])
+        asked = page.js('world.figma.log.length')
+        press(page, 'open:' + SITE)
+        page.until(f"{IMAGE}.naturalWidth === 390")
+        for n in range(1, 21):
+            page.js(f"{F}.querySelector('.fd-frames').scrollTop = {n} * 900")
+            time.sleep(0.5)
+        many = questions(page, asked)
+        rows = page.js(f"{F}.querySelectorAll('.fd-frames img').length")
+        check(len(many) <= 7 and rows >= 80, ('six questions a minute for the list, and one for the stage', many, rows))
+        # whoever chooses a frame does not wait for the list
+        choose(page, 'Step 199')
+        page.until(f"{IMAGE}.naturalWidth === 390")
+        check(on_stage(page) == 'Step 199 1', on_stage(page))
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    # for a question of somebody who only reads the issue, the app asks first which frames the link shows. Figma counts both
+    page = panel_page('&reader')
+    try:
+        page.js(f"world.figma.files.{SHOP}.pages[0].children[2].children = Array.from({{ length: 200 }}, (x, n) => ({{ id: '8:' + n, name: 'Slot ' + n, type: 'FRAME', "
+                "absoluteBoundingBox: { x: 0, y: 0, width: 390, height: 844 } }))")
+        asked = page.js('world.figma.log.length')
+        press(page, f'open:{SHOP}/7:1')
+        page.until(f"{F}.querySelectorAll('.fd-frames img').length >= 12")
+        for n in range(1, 21):
+            page.js(f"{F}.querySelector('.fd-frames').scrollTop = {n} * 900")
+            time.sleep(0.5)
+        sent = page.js(f"world.figma.log.slice({asked}).map((r) => r.path)")
+        check(len(sent) <= 10, ('six for the list, and the rest for the stage and the names', len(sent), sent))
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    page = panel_page()
+    try:
+        with_frames(page, [('3:1', 'Map', 12000, 4000), ('3:2', 'Flow', 9000, 3000), ('3:3', 'Phone', 390, 844), ('3:4', 'Wall', 60000, 20000), ('3:5', 'Tablet', 1024, 768)])
+        asked = page.js('world.figma.log.length')
+        press(page, 'open:' + SITE)
+        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 5")
+        check([one for one in questions(page, asked) if one.startswith('5')] == ['5 at 0.07 jpg'], ('a very large one does not get too many pixels', questions(page, asked)))
+        # very wide: the whole design is in the window, and nothing gets larger with "Zoom out"
+        choose(page, 'Wall')
+        page.until(f"{IMAGE}.naturalWidth >= 4000")
+        time.sleep(0.8)
+        at = place(page)
+        check(at['w'] <= at['wide'] - 23 and at['x'] >= 11, at)
+        tool(page, 'Zoom out')
+        check(place(page)['w'] <= at['w'] + 1, (at, place(page)))
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    # a low design stays where people have moved it when the sharp picture comes
+    page = panel_page()
+    try:
+        with_frames(page, [('3:5', 'Banner', 1440, 400), ('3:6', 'Footer', 1440, 400)])
+        page.js("world.figma.slow = { 1: 3 }")
+        press(page, 'open:' + SITE)
+        page.until(f"{IMAGE}.naturalWidth === 475")
+        tool(page, 'Fill the width')
+        wheel(page, 90)
+        before = place(page)
+        page.until(f"{IMAGE}.naturalWidth === 1440")
+        after = place(page)
+        check(all(abs(after[k] - before[k]) < 2 for k in before), (before, after))
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    # a file without frames, such as a whiteboard: its cover, and no empty box on it
+    page = panel_page()
+    try:
+        with_frames(page, [])
+        press(page, 'open:' + SITE)
+        page.until(f"{IMAGE}.naturalWidth > 0")
+        time.sleep(1)
+        check(page.js(f"{F}.querySelector('.fd-stage-message').hidden"), words(page))
+        check(not page.log, page.log[:3])
+    finally:
+        page.close()
+    # somebody goes through the frames quickly while Figma sends slowly
+    page = panel_page()
+    try:
+        with_frames(page, [(f'2:{n}', f'Step {n}', 390, 844) for n in range(1, 13)])
+        press(page, 'open:' + SITE)
+        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 12")
+        page.js("world.figma.slow = { 1: 2 }")
+        for n in range(2, 13):
+            choose(page, f'Step {n}')
+            time.sleep(0.15)
+        began = time.time()
+        page.until(f"{IMAGE}.naturalWidth === 390")
+        check(on_stage(page) == 'Step 12 1' and time.time() - began < 3.2, ('nobody waits for the pictures of the others', on_stage(page), time.time() - began))
+        check(not page.log, page.log[:3])
+        return 'viewer, long lists and unusual sizes'
     finally:
         page.close()
 
@@ -161,7 +519,8 @@ def viewer_size():
     page = panel_page('&narrow', 1440, 810)
     try:
         press(page, 'open:' + SITE)
-        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 2 && {IMAGE}.naturalWidth === 2880")
+        # the small picture of the list has enough for this window
+        page.until(f"{F}.querySelectorAll('.fd-frames img').length === 2 && {IMAGE}.naturalWidth === 475")
         press(page, 'comments')
         page.until(f"/No open comments/.test({F}.querySelector('.fd-remarks').textContent)")
         shot(page, 'viewer-narrow')
@@ -406,4 +765,4 @@ def viewer_prototype():
         page.close()
 
 
-PARTS = (viewer, viewer_size, viewer_more, reader_asks, viewer_prototype, large_page, large_page_2025, preview)
+PARTS = (viewer, viewer_quick, viewer_many, viewer_trouble, viewer_lists, viewer_size, viewer_more, reader_asks, viewer_prototype, large_page, large_page_2025, preview)

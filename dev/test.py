@@ -39,10 +39,15 @@ import json  # noqa: E402
 
 
 def backend(query='?part=0/2'):
-    page = Page(900, 900)
+    page, results = Page(900, 900), []
+    start, part = query.split('part=')
+    which, parts = (int(n) for n in part.split('/'))
     try:
-        page.goto(BASE + 'test.html' + query, 'window.results')
-        results = page.js('window.results')
+        # in three steps, because the browser has to answer within two minutes, also on a slow computer
+        for step in range(3):
+            page.goto(BASE + f'test.html{start}part={which + step * parts}/{3 * parts}', 'window.results')
+            results += page.js('window.results')
+            page.goto('about:blank')
         bad = [r for r in results if not r['ok']]
         for r in bad:
             print('  FAIL', r['name'], '-', r['error'], r.get('stack', ''))
@@ -823,7 +828,7 @@ def old_youtrack():
     try:
         page.until(f"!{F}.querySelector('.fd-busy')")
         page.js(f"{F}.querySelector('[data-focus=\"open:WebsiteKey00000000000002\"]').click()")
-        page.until(f"{F}.querySelector('.fd-stage img').naturalWidth === 2880")
+        page.until(f"{F}.querySelector('.fd-stage img').naturalWidth === 1440")
         page.key('Escape', wait=0.5)
         check(page.js(f"!!{F}.querySelector('.fd-card') && !document.querySelector('.modal')"), 'Escape closes the viewer')
         check(not page.log, page.log[:3])

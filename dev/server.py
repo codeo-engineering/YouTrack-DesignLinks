@@ -17,6 +17,7 @@ Serves the app folder like YouTrack serves app files (readable for sandboxed fra
 import html
 import os
 import sys
+import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -41,12 +42,17 @@ class Handler(SimpleHTTPRequestHandler):
         url = urlsplit(self.path)
         if url.path != '/dev/picture':
             return super().do_GET()
-        data = drawing(parse_qs(url.query))
+        query = parse_qs(url.query)
+        time.sleep(float(query.get('wait', ['0'])[0]))
+        data = drawing(query)
         self.send_response(200)
         self.send_header('Content-Type', 'image/svg+xml')
         self.send_header('Content-Length', str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.end_headers()
+            self.wfile.write(data)
+        except ConnectionError:
+            pass  # the viewer no longer needs this picture
 
     def end_headers(self):
         self.send_header('Access-Control-Allow-Origin', '*')

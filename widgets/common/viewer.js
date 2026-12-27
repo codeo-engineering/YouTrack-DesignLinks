@@ -26,19 +26,54 @@ import { IS_2025, openPage } from './page.js';
 import { button, h, icon, iconButton, link, notice, picture } from './ui.js';
 
 const core = window.FigmaCore;
-const MIN_ZOOM = 0.02;
-const MAX_ZOOM = 8;
+// how large a design can get, as a part of its size in Figma
+const MIN_LEVEL = 0.04;
+const MAX_LEVEL = 16;
+// a very wide design gets smaller than that when the window has to show all of it
+const TINY_LEVEL = 0.001;
 // free space around the picture
 const ROOM = 12;
 // so much of the picture stays on the screen
 const KEEP = 60;
-const BATCH = 24;
-const REMARKS_MS = 60 * 1000;
+// pictures have so many pixels for one of the design. The small ones of the list have others, see smallOnes
+const SCALES = [0.1, 0.25, 0.5, 1, 2];
+const MAX_SCALE = 2;
+const SMALL = 480;
+// a row of the list is so wide. And nobody waits until Figma has drawn a larger one for it
+const ROW = 168;
+const HUGE = 4000;
+// Figma answers when it has drawn all of them, and needs up to half a second for each. The list shows about ten at a time
+const BATCH = 12;
+// when it has answered so fast, it had drawn them before, and the next question is about twice as many
+const QUICK_MS = 3000;
+// Figma counts the questions of all people together. So the lists of a page ask only so often in a minute, and not while somebody scrolls
+const LIST_MINUTE = 6;
+const REST_MS = 200;
+// a picture may have so much fewer pixels than the window shows. With BLURRED people see it
+const ENOUGH = 1.1;
+const BLURRED = 1.5;
+const MANY_PIXELS = 1.5e6;
+// so long does a better picture wait for the one that is there already
+const SOON_MS = 300;
+// people zoom in several steps. The viewer asks for a better picture when they have come to an end
+const SETTLED_MS = 600;
+const AHEAD = 4;
+// so long may the picture of another frame stay, when the browser should have the right one already
+const HERE_MS = 60;
+const MINUTE_MS = 60 * 1000;
+const REMARKS_MS = MINUTE_MS;
 // only these have frames that people can go through, and so has a whole file
 const CONTAINERS = ['SECTION', 'CANVAS'];
 
-/** What Figma has said about a design, as long as the page is open: it answers only a few requests a minute. { list, large, small } by design and time of its last change. */
+/**
+ * What Figma has said about a design, as long as the page is open: it answers only a few requests a minute. By design and time of its last
+ * change: { list, pictures }, and pictures by frame, the smallest one first: { scale, src }.
+ */
 const known = new Map();
+/** Addresses of pictures that the browser has already. */
+const loaded = new Set();
+/** When the lists of this page have asked Figma in the last minute. */
+const listed = [];
 /** Comments and annotations by design and frame: { at, answer }. */
 const said = new Map();
 // people who read the comments of one frame want to see those of the next one, too
@@ -47,12 +82,13 @@ let withRemarks = false;
 /** After a click on Sync everything is asked for again. */
 export function forget() {
   known.clear();
+  loaded.clear();
   said.clear();
 }
 
 function knownOf(item) {
   const key = item.id + ' ' + item.at;
-  if (!known.has(key)) known.set(key, { list: null, large: new Map(), small: null });
+  if (!known.has(key)) known.set(key, { list: null, pictures: new Map() });
   return known.get(key);
 }
 
@@ -67,17 +103,42 @@ function knownOf(item) {
  *   back     { label, href }: a link to the issue in the place of the button that closes
  */
 export function createViewer({ item, call, close, more = {} }) {
-  const { large } = knownOf(item);
+  const { pictures } = knownOf(item);
   const view = { zoom: 1, x: 0, y: 0, mode: 'all', density: 0 };
   let fit = more.fit === 'width' ? 'width' : 'all';
   let frames = [];
   let current = '';
   let alive = true;
   let pins = [];
+  // the picture that people see: { id, scale }. id is '' for the one of a whole file, and scale 0 for the one that the issue keeps
+  let onStage = null;
+  let image = h('img', { alt: '', hidden: true });
+  let later = 0;
+  // questions on their way to Figma: a frame and a scale. What was refused, by the same name or by the frame: see refuse. And frames of which Figma
+  // has no picture
+  const asked = new Set();
+  const refused = new Map();
+  const none = new Set();
+  // so many pictures one after the other did not reach the browser
+  let lost = 0;
+  // pictures on their way to the stage, by address: { id, done, stop }
+  const puts = new Map();
+  // the list: frames that people see, frames that were asked for, and those that are on their way with their scale
+  const seen = new Set();
+  const tried = new Set();
+  const coming = new Map();
+  let isListing = false;
+  let isQuick = false;
+  let isPreparing = false;
+  let chosen = 0;
+  const sight = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => seen[entry.isIntersecting ? 'add' : 'delete'](entry.target.dataset.id));
+    loadSoon(REST_MS);
+  });
+  let soon = 0;
 
-  const image = h('img', { alt: core.title(item), draggable: 'false', referrerpolicy: 'no-referrer', hidden: true });
   const board = h('div', { class: 'fd-pins' });
-  const message = h('div', { class: 'fd-stage-message', role: 'status' });
+  const message = h('div', { class: 'fd-stage-message', role: 'status', hidden: true });
   const stage = h('div', { class: 'fd-stage', tabindex: '0', role: 'group', 'aria-label': t('viewerHint') }, image, board, message);
   const level = h('button', { type: 'button', class: 'fd-zoom-level', title: t('fullSize') + ' (2)', onclick: () => place('full') });
   const tool = (iconName, name, key, onclick) => iconButton(iconName, t(name), { title: t(name) + ' (' + key + ')', onclick });
@@ -113,7 +174,11 @@ export function createViewer({ item, call, close, more = {} }) {
     level.textContent = view.density ? Math.round(view.zoom * view.density * 100) + '%' : '…';
     Object.keys(fits).forEach((name) => fits[name].setAttribute('aria-pressed', String(view.mode === name)));
     const [w, h_] = [image.naturalWidth * view.zoom, image.naturalHeight * view.zoom];
+    // comments may come before the picture
+    board.hidden = !onStage || onStage.id !== current;
     pins.forEach((pin) => { pin.el.style.transform = `translate(${view.x + pin.x * w}px, ${view.y + pin.y * h_}px)`; });
+    clearTimeout(later);
+    later = setTimeout(update, SETTLED_MS);
   }
 
   /** The picture never gets out of sight. */
@@ -124,12 +189,20 @@ export function createViewer({ item, call, close, more = {} }) {
     draw();
   }
 
-  /** all: the whole picture. width: as wide as the window, from its top. full: as large as in Figma at 100%. */
+  /**
+   * The zoom of a picture. all: the whole picture, but not larger than twice its size in Figma. width: as wide as the window. full: as in
+   * Figma at 100%. density: pixels of the picture for one of the design, 0 when nobody knows.
+   */
+  function zoomFor(mode, w, high, density) {
+    const [wide, height] = [stage.clientWidth - 2 * ROOM, stage.clientHeight - 2 * ROOM];
+    const zoom = { all: Math.min(wide / w, height / high, density ? 2 / density : 1), width: wide / w, full: 1 / (density || 1) }[mode];
+    return Math.min(Math.max(zoom, TINY_LEVEL / (density || 1)), MAX_LEVEL / (density || 1));
+  }
+
   function place(mode) {
     const [w, high, wide, height] = [image.naturalWidth, image.naturalHeight, stage.clientWidth, stage.clientHeight];
     if (!w || !wide) return;
-    const zoom = { all: Math.min((wide - 2 * ROOM) / w, (height - 2 * ROOM) / high, 1), width: (wide - 2 * ROOM) / w, full: 1 / (view.density || 1) }[mode];
-    view.zoom = Math.min(Math.max(zoom, MIN_ZOOM / 4), MAX_ZOOM);
+    view.zoom = zoomFor(mode, w, high, view.density);
     view.mode = mode;
     view.x = (wide - w * view.zoom) / 2;
     view.y = (height - high * view.zoom) / 2;
@@ -140,12 +213,12 @@ export function createViewer({ item, call, close, more = {} }) {
   /** How far a picture that is higher than the window was moved up, as a part of its height. */
   const scrolled = () => view.y / (image.naturalHeight * view.zoom || 1);
 
-  /** The window or the picture has another size. A design that fills the width stays where it was. */
-  function refit(top) {
+  /** The window or the picture has another size. A design that fills the width stays where it was, but in another window a low one goes to the middle. */
+  function refit(top, isNewWindow) {
     place('width');
     const height = image.naturalHeight * view.zoom;
-    if (height <= stage.clientHeight) return;
-    view.y = Math.min(view.y, top * height);
+    if (isNewWindow && height <= stage.clientHeight) return;
+    view.y = isNewWindow ? Math.min(view.y, top * height) : top * height;
     settle();
   }
 
@@ -157,7 +230,8 @@ export function createViewer({ item, call, close, more = {} }) {
 
   /** Keeps the point under the pointer (or the middle) where it is. */
   function zoomBy(factor, px = stage.clientWidth / 2, py = stage.clientHeight / 2) {
-    const zoom = Math.min(Math.max(view.zoom * factor, MIN_ZOOM), MAX_ZOOM);
+    const least = Math.min(view.zoom, MIN_LEVEL / (view.density || 1));
+    const zoom = Math.min(Math.max(view.zoom * factor, least), MAX_LEVEL / (view.density || 1));
     view.x = px - (px - view.x) * (zoom / view.zoom);
     view.y = py - (py - view.y) * (zoom / view.zoom);
     Object.assign(view, { zoom, mode: '' });
@@ -208,17 +282,26 @@ export function createViewer({ item, call, close, more = {} }) {
   document.addEventListener('keydown', onEscape);
   const resized = new ResizeObserver(() => {
     if (view.mode === 'all') place('all');
-    else if (view.mode === 'width') refit(scrolled());
+    else if (view.mode === 'width') refit(scrolled(), true);
     else if (image.naturalWidth) settle();
   });
   resized.observe(stage);
 
   // ---------------------------------------------------------------- pictures
 
-  function say(text) {
+  /** isAbout: 'picture' for what goes away by itself as soon as the picture is there. Everything else stays until somebody chooses another frame. */
+  function say(text, isAbout) {
     message.replaceChildren(...(text ? [text] : []));
     message.hidden = !text;
+    message.dataset.about = isAbout || '';
   }
+
+  function quiet() {
+    if (message.dataset.about) say('');
+  }
+
+  /** Is there nothing that people still have to read? */
+  const isFree = () => message.hidden || !!message.dataset.about;
 
   /** The frame on the screen, which may be another one than the linked design. */
   const shownNow = () => (current && current !== item.node && core.parseUrl(item.url.split('?')[0] + '?node-id=' + current.replace(/:/g, '-'))) || item;
@@ -239,91 +322,336 @@ export function createViewer({ item, call, close, more = {} }) {
     if (alive) setPages();
   }
 
-  const widthOf = (id) => (id === item.node ? item.w : (frames.find((f) => f.id === id) || {}).w) || 0;
+  const isOnStage = (id) => !!onStage && onStage.id === id;
 
-  /** isSame: a better picture of what is on the screen already, so people stay where they are. scale: pixels for one of the design, 0 when nobody knows. */
-  function put(src, isSame, scale) {
-    return new Promise((resolve) => {
-      const [before, top] = [image.naturalWidth, scrolled()];
-      image.onload = () => {
-        const width = widthOf(current);
-        view.density = width ? image.naturalWidth / width : scale;
-        image.hidden = false;
-        if (isSame && before && !view.mode) {
-          view.zoom *= before / image.naturalWidth;
-          draw();
-        } else if (isSame && before && view.mode === 'width') refit(top);
-        else place(isSame && view.mode ? view.mode : fit);
-        resolve(true);
-      };
-      image.onerror = () => { image.hidden = true; resolve(false); };
-      if (/^https?:\/\//i.test(src || '')) image.src = src;
-      else image.onerror();
+  /** Width and height in the design, 0 when nobody knows. */
+  function sizeOf(id) {
+    const frame = frames.find((one) => one.id === id);
+    if (frame && frame.w) return frame;
+    const w = (id === item.node && item.w) || 0;
+    return { w, h: w && isOnStage(id) ? w * image.naturalHeight / image.naturalWidth : 0 };
+  }
+
+  const onScreen = (level) => level * (window.devicePixelRatio || 1) / ENOUGH;
+
+  /** How many pixels the window shows for one of the design. */
+  function needed(id) {
+    const { w, h: high } = sizeOf(id);
+    if (isOnStage(id) && view.density) return onScreen(view.zoom * view.density);
+    return onScreen(w ? zoomFor(fit, w, high, 1) : MAX_SCALE);
+  }
+
+  const have = (id) => pictures.get(id) || [];
+  const enough = (id, need) => have(id).find((one) => one.scale >= Math.min(need, MAX_SCALE));
+
+  function keep(id, scale, src) {
+    if (src) pictures.set(id, have(id).filter((one) => one.scale !== scale).concat({ scale, src }).sort((a, b) => a.scale - b.scale));
+  }
+
+  /** A PNG of a large photo has so many bytes that people wait for it. */
+  function questionFor(ids, scale) {
+    const isLarge = ids.some((id) => { const { w, h: high } = sizeOf(id); return w * (high || w) * scale * scale > MANY_PIXELS; });
+    return { id: item.id, nodes: ids.join(','), scale: String(scale), ...(isLarge ? { format: 'jpg' } : {}) };
+  }
+
+  async function ask(ids, scale) {
+    const { images } = await call('designs/images', questionFor(ids, scale));
+    ids.forEach((id) => {
+      keep(id, scale, images[id]);
+      if (!images[id]) none.add(id);
     });
   }
 
-  async function show(id, small) {
-    const isOther = id !== current;
-    current = id;
-    setPages();
-    if (isOther) setPins([]);
-    side.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.id === id)));
-    if (small && !large.has(id) && image.src !== small) await put(small, false, 0);
-    if (!id) return say(image.hidden ? t('noPicture') : '');
-    if (withRemarks && more.remarks) loadRemarks();
-    say(large.has(id) ? '' : '…');
+  /** So long nobody asks again. The clock of this computer may be wrong. */
+  const restOf = (until) => (until ? Math.min(Math.max(until - Date.now(), 10 * 1000), 10 * MINUTE_MS) : MINUTE_MS);
+
+  /** Not now: until then nobody asks for it again, however often somebody moves the picture. key: a frame, or a frame and a scale. */
+  function refuse(key, code, until) {
+    refused.set(key, { code, until, end: performance.now() + restOf(until) });
+  }
+
+  /** Shows a picture as soon as the browser has it. Until then the one before stays. */
+  function put(id, { src, scale }) {
+    if (puts.has(src)) return puts.get(src).done;
+    const next = h('img', { alt: core.title(item), draggable: 'false', referrerpolicy: 'no-referrer' });
+    const one = { id };
+    one.done = new Promise((resolve) => {
+      const end = () => { puts.delete(src); resolve(); };
+      next.onload = () => {
+        loaded.add(src);
+        lost = 0;
+        const isSame = isOnStage(id);
+        // somebody has gone on, or a better picture was faster
+        if (!alive || (id !== current && (id || onStage)) || (isSame && onStage.scale > scale)) return end();
+        const [before, top] = [image.naturalWidth, scrolled()];
+        const { w } = sizeOf(id);
+        image.replaceWith(next);
+        image = next;
+        onStage = { id, scale };
+        view.density = w ? next.naturalWidth / w : scale;
+        // a better picture of what is on the screen already: people stay where they are
+        if (isSame && !view.mode) {
+          view.zoom *= before / next.naturalWidth;
+          draw();
+        } else if (isSame && view.mode === 'width') refit(top);
+        else place(isSame ? view.mode : fit);
+        return end();
+      };
+      next.onerror = () => {
+        pictures.set(id, have(id).filter((other) => other.src !== src));
+        // An address may be too old, so Figma is asked for a new one. But when picture after picture does not come, the browser cannot reach them:
+        // on computers without internet access another question would not help, and the next one neither
+        if (scale) lost += 1;
+        if (lost > 1) refuse(id, 'noDownload');
+        end();
+      };
+      one.stop = () => { next.onload = next.onerror = null; next.removeAttribute('src'); end(); };
+    });
+    puts.set(src, one);
+    if (/^https?:\/\//i.test(src || '')) next.src = src;
+    else next.onerror();
+    return one.done;
+  }
+
+  function clear() {
+    const nothing = h('img', { alt: '', hidden: true });
+    image.replaceWith(nothing);
+    image = nothing;
+    onStage = null;
+    view.density = 0;
+    draw();
+  }
+
+  /** Says that a picture is on its way, but only when people see that it is missing. */
+  function tell(id, need) {
+    if (!isOnStage(id)) say(t('loadingPicture'), 'picture');
+    else if (view.density >= need * ENOUGH / BLURRED) quiet();
+    else if (isFree()) say(t('loadingSharper'), 'picture');
+  }
+
+  /**
+   * Figma needs up to ten seconds to draw a large picture for the first time, and sends it slowly. So the stage shows what is there already,
+   * and a larger picture comes only when the window or the zoom shows more than this one has.
+   */
+  async function update() {
+    const id = current;
+    if (!alive || !id) return undefined;
+    const isMine = () => alive && current === id;
+    // the best one that the browser has already. If it is gone from there, the smallest one is the fastest
+    const fast = [...have(id).filter((one) => loaded.has(one.src)).slice(-1), ...have(id).slice(0, 1), ...(id === item.node && item.thumb ? [{ src: item.thumb, scale: 0 }] : [])];
+    for (const one of fast) {
+      if (isOnStage(id)) break;
+      await Promise.race([put(id, one), new Promise((resolve) => { setTimeout(resolve, SOON_MS); })]);
+      if (!isMine()) return undefined;
+    }
+    const need = needed(id);
+    const good = enough(id, need);
+    if (good && isOnStage(id) && onStage.scale >= good.scale) {
+      quiet();
+      return prepare();
+    }
+    if (good) {
+      tell(id, need);
+      await put(id, good);
+      // it is on the stage now, or the browser could not load it
+      return isMine() ? update() : undefined;
+    }
+    // the small pictures of the list are on their way, and this one is large enough
+    const isSmall = coming.get(id) >= need;
+    if (isSmall && isOnStage(id)) return tell(id, need);
+    if (none.has(id)) return isOnStage(id) ? quiet() : say(t('noPicture'), 'picture');
+    // the one that the issue keeps may be older. The new one must not be less sharp
+    const least = isOnStage(id) && !onStage.scale ? Math.max(need, view.density * 0.9) : need;
+    // Figma answers when it has drawn all pictures of a question. So the one that somebody is waiting for goes alone, too
+    const scale = isSmall ? coming.get(id) : SCALES.find((one) => one >= least) || MAX_SCALE;
+    const name = id + ' ' + scale;
+    const pause = [refused.get(id), refused.get(name)].find((one) => one && one.end > performance.now());
+    if (pause) {
+      if (isFree()) say(errorText(pause.code, pause.until), 'picture');
+      // as the message says, the app goes on when Figma allows more questions. Not everybody asks in the same second
+      clearTimeout(later);
+      if (pause.until) later = setTimeout(update, pause.end - performance.now() + Math.random() * 5000);
+      return undefined;
+    }
+    tell(id, need);
+    if (asked.has(name)) return undefined;
+    asked.add(name);
     try {
-      const src = large.get(id) || (await call('designs/images', { id: item.id, nodes: id, full: 'true' })).images[id];
-      if (src) large.set(id, src);
-      if (!alive || current !== id) return undefined;
-      const shown = src ? await put(src, !!small && !image.hidden, 2) : !image.hidden;
-      if (!shown) large.delete(id);
-      return alive && current === id ? say(shown ? '' : t('noPicture')) : undefined;
+      await ask([id], scale);
     } catch (e) {
       const { code, until } = problemOf(e);
-      return alive && current === id ? say(errorText(code, until)) : undefined;
+      refuse(name, code, until);
+      if (isMine()) say(errorText(code, until), 'picture');
+    } finally {
+      asked.delete(name);
+    }
+    return isMine() ? update() : undefined;
+  }
+
+  /** Somebody goes through the frames. The next ones are asked for together, so that they are there when they are chosen. */
+  async function prepare() {
+    const at = frames.findIndex((one) => one.id === current) + 1;
+    const next = frames.slice(at, at + AHEAD);
+    const needOf = (one) => onScreen(zoomFor(fit, one.w, one.h, 1));
+    const lacks = (one) => one.w > 0 && !none.has(one.id) && !enough(one.id, needOf(one));
+    if (chosen < 2 || isPreparing || !next.length || !lacks(next[0])) return;
+    const scaleOf = (one) => SCALES.find((scale) => scale >= needOf(one)) || MAX_SCALE;
+    const scale = scaleOf(next[0]);
+    if (scale > 1) return;
+    isPreparing = true;
+    try {
+      const ids = next.filter((one) => lacks(one) && scaleOf(one) === scale).map((one) => one.id);
+      await ask(ids, scale);
+      // the browser gets the first one now
+      const picture_ = have(ids[0]).slice(-1)[0];
+      if (picture_ && alive) {
+        const early = h('img', { alt: '', referrerpolicy: 'no-referrer' });
+        early.onload = () => loaded.add(picture_.src);
+        early.src = picture_.src;
+      }
+      isPreparing = false;
+    } catch (e) {
+      // enough for now: who chooses a frame asks for its picture, and learns the reason
     }
   }
 
-  async function loadFrames() {
+  function show(id) {
+    const isOther = id !== current;
+    current = id;
+    refused.clear();
+    none.delete(id);
+    setPages();
+    say('');
+    side.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.id === id)));
+    if (isOther) {
+      chosen += 1;
+      // what is on its way for another frame would only keep this one waiting
+      puts.forEach((one) => { if (one.id && one.id !== id) one.stop(); });
+      // the picture of another frame must not look like the one of this frame. The browser may have dropped what it had
+      const clean = () => { if (alive && current === id && onStage && onStage.id && !isOnStage(id)) clear(); };
+      if (have(id).some((one) => loaded.has(one.src))) setTimeout(clean, HERE_MS);
+      else clean();
+      setPins([]);
+    }
+    if (withRemarks && more.remarks) loadRemarks();
+    update();
+  }
+
+  async function loadFrames(cover) {
     const mine = knownOf(item);
     try {
       mine.list = mine.list || await call('designs/frames', { id: item.id });
     } catch (e) {
       const { code, until } = problemOf(e);
-      if (alive && !current) say(errorText(code, until));
+      if (!alive) return;
+      if (!current) say(errorText(code, until));
+      // as the message says, the app goes on when Figma allows more questions
+      if (until) soon = setTimeout(() => loadFrames(cover), restOf(until) + Math.random() * 5000);
       return;
     }
     if (!alive) return;
     const answer = mine.list;
     frames = answer.frames;
-    if (!current) show(frames.length ? frames[0].id : '', item.thumb);
-    if (frames.length < 2) return;
+    if (frames.length > 1) listFrames(answer.total);
+    if (current) return;
+    if (frames.length) {
+      show(frames[0].id);
+      return;
+    }
+    await cover;
+    if (alive) say(onStage ? '' : t('noPicture'));
+  }
+
+  function listFrames(total) {
     let heading = null;
     side.hidden = false;
     side.replaceChildren(...frames.flatMap((f) => {
       const above = f.page && f.page !== heading ? [h('div', { class: 'fd-page fd-muted fd-cut' }, f.page)] : [];
       heading = f.page || heading;
       return above.concat(h('button', { type: 'button', 'data-id': f.id, title: f.name, 'aria-current': String(f.id === current), onclick: () => show(f.id) },
-        h('span', { class: 'fd-frame-picture' }), h('span', { class: 'fd-cut' }, f.name),
+        h('span', { class: 'fd-frame-picture' }, h('span', { class: 'fd-picture fd-picture-wait' })), h('span', { class: 'fd-cut' }, f.name),
         f.status ? h('span', { class: 'fd-badge fd-badge-' + f.status }, t(f.status)) : null));
     }));
-    if (answer.total > frames.length) side.append(notice('info', t('framesMore', { n: frames.length, total: answer.total })));
+    if (total > frames.length) side.append(notice('info', t('framesMore', { n: frames.length, total })));
+    frames.forEach(drawSmall);
+    side.querySelectorAll('button').forEach((b) => sight.observe(b));
+    // the first ones are always in sight
+    frames.slice(0, 1).forEach((f) => seen.add(f.id));
     loadSmall();
   }
 
-  /** Small pictures of the first frames in one request; Figma allows only a few of them a minute. */
+  /** The picture of a frame in the list, or the sign for none. The rows keep their height, so that nobody hits another frame while pictures come. */
+  function drawSmall(frame) {
+    const small = have(frame.id)[0];
+    if (!small && !tried.has(frame.id)) return;
+    const box = [...side.querySelectorAll('button')].find((b) => b.dataset.id === frame.id);
+    const one = picture(small ? small.src : '', '');
+    const img = one.querySelector('img');
+    if (img) img.addEventListener('load', () => loaded.add(small.src));
+    box.querySelector('.fd-frame-picture').replaceChildren(one);
+  }
+
+  /**
+   * The next questions of the list, for so many rows each. A question has one scale for all its frames: the longer side of large ones gets about SMALL
+   * pixels, also beside a very large one enough for the row, and small ones stay as large as in Figma.
+   */
+  function smallOnes(rows, most) {
+    const side_ = (one) => Math.max(one.w, one.h) || 4 * SMALL;
+    const isLarge = (one) => side_(one) > SMALL * ENOUGH;
+    const large = rows.filter(isLarge).slice(0, most);
+    const sides = large.map(side_).sort((a, b) => a - b);
+    const scale = Math.min(Math.max(SMALL / sides[sides.length >> 1], ROW / sides[0]), HUGE / sides[sides.length - 1]);
+    return [{ list: large, scale: Math.max(Math.round(100 * scale) / 100, 0.05) }, { list: rows.filter((one) => !isLarge(one)).slice(0, most), scale: 1 }]
+      .filter((part) => part.list.length);
+  }
+
+  function loadSoon(ms) {
+    clearTimeout(soon);
+    soon = setTimeout(loadSmall, ms);
+  }
+
+  /** Small pictures for the part of the list that people see. Figma allows only a few of these questions a minute. */
   async function loadSmall() {
-    const mine = knownOf(item);
-    try {
-      mine.small = mine.small || (await call('designs/images', { id: item.id, nodes: frames.slice(0, BATCH).map((f) => f.id).join(',') })).images;
-      if (!alive) return;
-      side.querySelectorAll('button').forEach((b) => {
-        if (mine.small[b.dataset.id]) b.querySelector('.fd-frame-picture').replaceChildren(picture(mine.small[b.dataset.id], ''));
-      });
-    } catch (e) {
-      // the names are enough to choose a frame
+    const lacks = (one) => !have(one.id).length && !tried.has(one.id);
+    const first = frames.findIndex((one) => seen.has(one.id) && lacks(one));
+    if (!alive || isListing || first < 0) return;
+    const began = performance.now();
+    while (listed.length && began - listed[0] >= MINUTE_MS) listed.shift();
+    if (listed.length >= LIST_MINUTE) {
+      loadSoon(listed[0] + MINUTE_MS - began);
+      return;
     }
+    isListing = true;
+    let isTired = false;
+    const parts = smallOnes(frames.slice(first).filter(lacks), isQuick ? 2 * BATCH : BATCH);
+    parts.forEach(({ list, scale }) => {
+      listed.push(began);
+      // for people who only read the issue, the app asks Figma first which frames the link shows. That counts, too
+      if (item.node && !more.remarks) listed.push(began);
+      list.forEach((one) => { tried.add(one.id); coming.set(one.id, scale); });
+    });
+    // YouTrack sends two requests of a widget at a time. The one for the frame on the stage goes first, see update
+    await null;
+    await Promise.all(parts.map(async ({ list, scale }) => {
+      try {
+        await ask(list.map((one) => one.id), scale);
+      } catch (e) {
+        // the names are enough to choose a frame
+        isTired = true;
+      }
+      list.forEach((one) => coming.delete(one.id));
+      if (!alive) return;
+      list.forEach(drawSmall);
+      if (list.some((one) => one.id === current)) update();
+    }));
+    isQuick = performance.now() - began < QUICK_MS;
+    // after an error nobody asks again until somebody opens the design the next time
+    isListing = isTired;
+    if (isTired) {
+      frames.forEach((one) => tried.add(one.id));
+      frames.forEach(drawSmall);
+    }
+    loadSoon(REST_MS);
   }
 
   // ---------------------------------------------------------------- comments and annotations
@@ -408,13 +736,17 @@ export function createViewer({ item, call, close, more = {} }) {
       draw();
       if (talk) talk.setAttribute('aria-expanded', String(withRemarks));
       aside.hidden = !(withRemarks && more.remarks);
-      if (item.node && item.type !== 'CANVAS') show(item.node, item.thumb);
-      else if (item.thumb) put(item.thumb, false, 0);
-      if (!item.node || CONTAINERS.includes(item.type)) loadFrames();
+      let cover = null;
+      if (item.node && item.type !== 'CANVAS') show(item.node);
+      else if (item.thumb) cover = put('', { src: item.thumb, scale: 0 });
+      if (!item.node || CONTAINERS.includes(item.type)) loadFrames(cover);
     },
     destroy() {
       alive = false;
+      clearTimeout(later);
+      clearTimeout(soon);
       resized.disconnect();
+      sight.disconnect();
       document.removeEventListener('keydown', onEscape);
     }
   };

@@ -61,7 +61,7 @@ function get(w, issue, path, query) {
     return { ...e.data, status: e.status };
   }
 }
-const pictures = (w, issue, { id, nodes, full }) => get(w, issue, 'images', { id, nodes: nodes.join(','), full: String(!!full) });
+const pictures = (w, issue, { id, nodes, ...more }) => get(w, issue, 'images', { id, nodes: nodes.join(','), ...more });
 const status = (w) => w.request(w.project, 'backend/project/status');
 const file = (w, key = 'ShopAppKey0000000000001') => w.figma.files[key];
 const frameOf = (w, n = 0) => file(w).pages[0].children[n];
@@ -428,9 +428,27 @@ test('a link to one frame shows only this frame', (w) => {
   const id = post(w, issue, 'link', { url: SHOP + '?node-id=5-3' }).id;
   const frames = w.request(issue, 'backend/designs/frames', { query: { id } });
   is(frames.frames.map((f) => f.id), ['5:3']);
-  is(Object.keys(pictures(w, issue, { id, nodes: ['5:3'], full: true }).images), ['5:3']);
-  is(pictures(w, issue, { id, nodes: ['9:1'], full: true }).status, 403);
+  is(Object.keys(pictures(w, issue, { id, nodes: ['5:3'], scale: '2' }).images), ['5:3']);
+  is(pictures(w, issue, { id, nodes: ['9:1'], scale: '2' }).status, 403);
+  is(pictures(w, issue, { id, nodes: ['5:3', '9:1'] }).status, 403, 'also not together with the right one');
   is(pictures(w, issue, { id: 'WebsiteKey00000000000002', nodes: ['1:2'] }).status, 404, 'a design that is not linked');
+});
+
+test('pictures have the size that the viewer needs, and nobody can ask for larger ones than Figma draws in a moment', (w) => {
+  const issue = w.addIssue('A-1', 'x');
+  const id = post(w, issue, 'link', { url: SHOP }).id;
+  const asked = (nodes, more) => {
+    w.figma.log.length = 0;
+    pictures(w, issue, { id, nodes, ...more });
+    const { ids, scale, format } = w.figma.log.find((one) => one.path.startsWith('/v1/images/')).query;
+    return [ids, scale, format].join(' ');
+  };
+  is([asked(['5:3']), asked(['5:3'], { scale: '0.5' }), asked(['5:3'], { scale: '2', format: 'jpg' }), asked(['5:3', '5:4'], { scale: '0.333' })],
+    ['5:3 0.25 png', '5:3 0.5 png', '5:3 2 jpg', '5:3,5:4 0.33 png']);
+  is(['1000', '-3', '0', 'x', 'Infinity', '1e-9', '2.0001', '', 'NaN'].map((scale) => asked(['5:3'], { scale }).split(' ')[1]), ['2', '0.05', '0.25', '0.25', '2', '0.25', '2', '0.25', '0.25']);
+  is([asked(['5:3', '5:4'], { scale: '2' }), asked(['5:3', '5:3'], { scale: '2' })], ['5:3,5:4 1 png', '5:3 2 png'], 'several at a time are smaller');
+  is([asked(['5:3'], { full: 'true' }), asked(['5:3', '5:4'])], ['5:3 2 png', '5:3,5:4 0.25 png'], 'a page that was opened before the update from 1.1.0');
+  is(['svg', 'pdf', 'JPG', 'jpg&scale=4', ''].map((format) => asked(['5:3'], { format }).split(' ')[2]), ['png', 'png', 'png', 'png', 'png']);
 });
 
 test('a link to a section shows what is in it, a link to a file everything', (w) => {
@@ -443,7 +461,7 @@ test('a link to a section shows what is in it, a link to a file everything', (w)
   // Figma allows few of these requests, so nobody asks for the frames of the section again. Editors could link every frame of the file anyway
   editor(w);
   w.figma.log.length = 0;
-  is([Object.keys(pictures(w, issue, { id: section, nodes: ['7:2'], full: true }).images), remarksOf(w, issue, section, '7:2').threads], [['7:2'], []]);
+  is([Object.keys(pictures(w, issue, { id: section, nodes: ['7:2'], scale: '2' }).images), remarksOf(w, issue, section, '7:2').threads], [['7:2'], []]);
   is(w.figma.log.map((one) => one.path.split('/').slice(2).filter((part) => part !== 'ShopAppKey0000000000001').join('/')), ['images', 'files', 'files/comments']);
   is([remarksOf(w, issue, section, '9:1').error, w.figma.log.length], ['forbidden', 4], 'a frame beside it');
   const id = post(w, issue, 'link', { url: SHOP }).id;
@@ -693,7 +711,7 @@ test('what readers do pauses nothing and changes nothing', (w) => {
   w.permissions = ['READ_ISSUE'];
   w.figma.limited = 3000;
   const before = show([stored(issue), w.checks]);
-  is(pictures(w, issue, { id, nodes: ['5:3'], full: true }).status, 429);
+  is(pictures(w, issue, { id, nodes: ['5:3'], scale: '2' }).status, 429);
   is(refused(() => w.request(issue, 'backend/designs/frames', { query: { id } })), 429);
   is([w.project.extensionProperties.fdPause, show([stored(issue), w.checks]) === before], [null, true]);
 });
@@ -2095,7 +2113,7 @@ test('a link to a frame of a file with a single bracket or an apostrophe in its 
   // somebody who may only read
   stranger(w);
   const { id } = w.designs(issue).items[0];
-  is([linkedTo(w, issue), get(w, issue, 'frames', { id }).frames.map((f) => f.name), pictures(w, issue, { id, nodes: ['9:1'], full: true }).error], [['K/5:3'], ['Payment'], 'forbidden']);
+  is([linkedTo(w, issue), get(w, issue, 'frames', { id }).frames.map((f) => f.name), pictures(w, issue, { id, nodes: ['9:1'], scale: '2' }).error], [['K/5:3'], ['Payment'], 'forbidden']);
 });
 
 test('a slash directly after a link to a frame', (w) => {
@@ -2105,7 +2123,7 @@ test('a slash directly after a link to a frame', (w) => {
   checksFor(w, 1);
   stranger(w);
   const { id } = w.designs(issue).items[0];
-  is([linkedTo(w, issue), get(w, issue, 'frames', { id }).frames.map((f) => f.name), pictures(w, issue, { id, nodes: ['9:1'], full: true }).error], [['K/5:3', 'K/5:4'], ['Payment'], 'forbidden']);
+  is([linkedTo(w, issue), get(w, issue, 'frames', { id }).frames.map((f) => f.name), pictures(w, issue, { id, nodes: ['9:1'], scale: '2' }).error], [['K/5:3', 'K/5:4'], ['Payment'], 'forbidden']);
   const other = w.addIssue('A-2', 'x');
   editor(w);
   post(w, other, 'link', { url: SHOP + '?node-id=5-3/' });
@@ -2121,7 +2139,7 @@ test('a link to a frame as Google Docs and Google Calendar give it', (w) => {
   checksFor(w, 1);
   stranger(w);
   const { id } = w.designs(issue).items[0];
-  is([linkedTo(w, issue), get(w, issue, 'frames', { id }).frames.map((f) => f.name), pictures(w, issue, { id, nodes: ['9:1'], full: true }).error], [['K/5:3', 'K/5:4'], ['Payment'], 'forbidden']);
+  is([linkedTo(w, issue), get(w, issue, 'frames', { id }).frames.map((f) => f.name), pictures(w, issue, { id, nodes: ['9:1'], scale: '2' }).error], [['K/5:3', 'K/5:4'], ['Payment'], 'forbidden']);
 });
 
 test('a prototype link without a node shows the frame where it starts, or its page, and not the whole file', (w) => {
@@ -2130,10 +2148,10 @@ test('a prototype link without a node shows the frame where it starts, or its pa
   const link = (query) => post(w, issue, 'link', { url: proto + query }).id;
   const shown = (id) => get(w, issue, 'frames', { id }).frames.map((f) => f.id);
   const start = link('?page-id=0%3A1&starting-point-node-id=5%3A3&scaling=min-zoom');
-  is([shown(start), pictures(w, issue, { id: start, nodes: ['9:1'], full: true }).error, remarksOf(w, issue, start, '5:4').error], [['5:3'], 'forbidden', 'forbidden']);
+  is([shown(start), pictures(w, issue, { id: start, nodes: ['9:1'], scale: '2' }).error, remarksOf(w, issue, start, '5:4').error], [['5:3'], 'forbidden', 'forbidden']);
   const page = link('?page-id=0%3A1');
   w.permissions = ['READ_ISSUE'];
-  is([shown(page), pictures(w, issue, { id: page, nodes: ['9:1'], full: true }).error], [['5:3', '5:4', '7:1'], 'forbidden']);
+  is([shown(page), pictures(w, issue, { id: page, nodes: ['9:1'], scale: '2' }).error], [['5:3', '5:4', '7:1'], 'forbidden']);
   editor(w);
   is(shown(link('?scaling=min-zoom')).length, 4, 'the whole file is linked only when nothing says more');
   is(w.designs(issue).items.map((item) => item.url.replace(proto, '')),
@@ -2506,7 +2524,7 @@ test('reporters, commenters and readers link nothing and trigger nothing', (w) =
   post(w, issue, 'comment', { id });
   w.changed(issue, { comments: w.comment(issue.made[0]) });
   w.request(issue, 'backend/designs/frames', { query: { id } });
-  pictures(w, issue, { id, nodes: ['5:3'], full: true });
+  pictures(w, issue, { id, nodes: ['5:3'], scale: '2' });
   post(w, issue, 'seen', { designs: { [id]: 5 } });
   w.minutes(3);
   is([linkedTo(w, issue), tagsOf(issue)], [['K/5:3'], []]);
@@ -2838,7 +2856,7 @@ test('a reader who asks for pictures all day does not stop the checks', (w) => {
   const { id } = w.designs(issue).items[0];
   const ask = () => {
     w.permissions = ['READ_ISSUE'];
-    for (let n = 0; n < 40; n++) pictures(w, issue, { id, nodes: ['5:3'], full: true });
+    for (let n = 0; n < 40; n++) pictures(w, issue, { id, nodes: ['5:3'], scale: '2' });
     editor(w);
   };
   is(soon(untilReady(w, issue, ask)), 'soon');
@@ -2952,7 +2970,7 @@ test('a project has one minute of two, or of five when there is no room for more
   is(asks(4), [false, true, false, false], 'again when the minute and a half are over');
 });
 
-[['who clicks Sync', (w, issue) => post(w, issue, 'refresh', { force: true })], ['who looks at frames', (w, issue) => pictures(w, issue, { id: KEY + '/5:3', nodes: ['5:3'], full: true })]]
+[['who clicks Sync', (w, issue) => post(w, issue, 'refresh', { force: true })], ['who looks at frames', (w, issue) => pictures(w, issue, { id: KEY + '/5:3', nodes: ['5:3'], scale: '2' })]]
   .forEach(([name, click]) => test(name + ' all the time does not stop the checks of other files', (w) => {
     limitOf15(w);
     const issue = linked(w);
@@ -2986,7 +3004,7 @@ test('guests see what is stored, and cannot make the app ask Figma', (w) => {
   w.figma.log.length = 0;
   const as = (path, init) => { try { return w.request(issue, 'backend/designs' + path, { as: 'guest', ...init }); } catch (e) { return [e.status, e.data && e.data.error]; } };
   is([as('').items.map((item) => [item.title, !!item.thumb]), as('').canEdit], [[['Payment', true]], false]);
-  is([as('/frames', { query: { id } }), as('/images', { query: { id, nodes: '5:3', full: 'true' } })], [[403, 'guest'], [403, 'guest']]);
+  is([as('/frames', { query: { id } }), as('/images', { query: { id, nodes: '5:3', scale: '2' } })], [[403, 'guest'], [403, 'guest']]);
   is([as('/refresh', { method: 'POST' })[0], as('/seen', { method: 'POST' })[0], w.figma.log.length], [403, 403, 0]);
 });
 
@@ -4250,7 +4268,7 @@ test('files of a second Figma account', (w) => {
   post(w, issue, 'link', { url: SHOP + '?node-id=5-3' });
   const names_ = () => w.request(issue, 'backend/designs').items.map((item) => [item.title, item.err]);
   is([names_(), names(w)], [[['Logo', ''], ['Payment', '']], ['[A-1] Logo', '[A-1] Logo']], 'names, and the entries in both files');
-  is([!!pictures(w, issue, { id, nodes: ['1:1'], full: true }).images['1:1'], remarksOf(w, issue, id).problems], [true, {}], 'the viewer');
+  is([!!pictures(w, issue, { id, nodes: ['1:1'], scale: '2' }).images['1:1'], remarksOf(w, issue, id).problems], [true, {}], 'the viewer');
   // it remembers which account can open the file
   w.age(issue, 60);
   const before = w.figma.log.length;
@@ -4283,7 +4301,7 @@ test('trouble with the second account stops nobody else', (w) => {
   w.settings.figmaToken2 = null;
   w.age(issue, 200);
   w.tick();
-  is([shown()[0][1], pictures(w, issue, { id, nodes: ['1:1'], full: true }).error, status(w).second], ['forbidden', 'forbidden', null]);
+  is([shown()[0][1], pictures(w, issue, { id, nodes: ['1:1'], scale: '2' }).error, status(w).second], ['forbidden', 'forbidden', null]);
   post(w, issue, 'unlink', { id });
   w.tick();
   is(w.designs(issue).items.length, 1);
@@ -4335,7 +4353,7 @@ test('a link to a branch of a file', (w) => {
   const { items } = w.request(issue, 'backend/designs');
   is(items.map((item) => [item.title, w.core.isBranch(item), !!item.thumb, w.core.inspectUrl(item).includes('/branch/'), w.core.prototypeUrl(item) === '']),
     [['Payment, new', true, true, true, true], ['Payment', false, true, false, false]]);
-  is(Object.keys(pictures(w, issue, { id, nodes: ['5:3'], full: true }).images), ['5:3']);
+  is(Object.keys(pictures(w, issue, { id, nodes: ['5:3'], scale: '2' }).images), ['5:3']);
   is(w.figma.dev.map((d) => d.file_key), ['ShopAppKey0000000000001'], 'Figma keeps Dev resources of a branch in the main file');
 });
 

@@ -36,7 +36,8 @@
 .fd-frames button:hover { background: var(--ring-hover-background-color); }
 .fd-frames button[aria-current="true"] { background: var(--ring-selected-background-color); }
 .fd-frame-picture { display: block; height: 84px; }
-.fd-frame-picture:empty { height: 0; }
+/* an icon stays as small and as sharp as in Figma */
+.fd-frame-picture img { object-fit: scale-down; }
 .fd-page { margin: 4px 6px; }
 .fd-stage { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; background: var(--ring-sidebar-background-color); cursor: grab; touch-action: none; }
 .fd-stage:focus-visible { outline-offset: -2px; }

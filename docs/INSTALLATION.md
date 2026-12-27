@@ -10,7 +10,7 @@ Design Links for Figma is made for YouTrack Cloud and for YouTrack Server 2026.2
 
 **Where are the files?** On the [release page](https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest). Unpack only the plugins, not the app.
 
-**Watch it first:** [installation.gif](marketplace/screenshots/installation/installation.gif) shows the installation without sound, and the [pictures beside it](marketplace/screenshots/installation/) show each step. Two videos with a voice, one about the installation and one about all features, are on the page of the app on JetBrains Marketplace as soon as it is published there.
+**Watch it first:** [installation.gif](marketplace/screenshots/installation/installation.gif) shows the installation without sound, and the [pictures beside it](marketplace/screenshots/installation/) show each step. Three videos with a voice, about the installation, about all features, and about Slack and Microsoft Teams, are on the page of the app on JetBrains Marketplace as soon as it is published there.
 
 **Which version of YouTrack do you have?** Add `/api/config?fields=version` to its address in the browser. The app needs 2026.2 or later. For the older YouTrack Server 2025.3 there is a [package of its own](YOUTRACK-SERVER-2025.3.md).
 
@@ -43,7 +43,7 @@ Design Links for Figma is made for YouTrack Cloud and for YouTrack Server 2026.2
 | Proxy | If the server uses a proxy, add `-Dhttps.proxyHost=…` and `-Dhttps.proxyPort=…` to `conf/youtrack.jvmoptions` and restart YouTrack. |
 | Certificates | If the proxy opens HTTPS traffic with its own certificate, import this certificate under **Administration > Server Settings > SSL Certificates**. |
 | Base URL | The base URL of YouTrack must be the address that people open in their browser, with its path if it has one, such as `/youtrack`. The links to issues in Figma, Slack and Teams are made from it. If it is `localhost`, the app writes no links to Figma. |
-| E-mail | The e-mails of the automation go out with YouTrack's own settings: **Administration > Server Settings > Notifications**. |
+| E-mail | The e-mails of the automation go out with YouTrack's own settings: **Administration > Server Settings > Global Settings > Notifications**. |
 | Previews | The browser of each person loads the pictures directly from Figma. On computers without internet access the pictures are missing; everything else works. |
 
 If the server cannot reach Figma, the **All designs** tab of the project says why: address, certificate, timeout or proxy. The log of the app has the details.
@@ -69,10 +69,12 @@ Open **Automation** in the **All designs** tab of the project. Choose one of the
 | A design is linked, becomes ready for development, is completed, changes, or changes while it is ready; or the issue gets a new pull request | Change a field (for example State = Open), add a tag, write a comment, send an e-mail (to the assignee, the reporter or the person in a field), post to Slack, post to Teams |
 
 - Rules act within a few minutes: fields, tags, comments and e-mails first, then Slack and Teams. A change counts when nobody has touched the design for 15 minutes, or after two hours of work. So not every save sends a message.
-- Rules act as YouTrack's workflow account. If another workflow does not accept a change, the rule tries it several times, gives it up, and says why in its row. When Slack or Teams does not answer, the messages wait for up to a day and go out a few minutes after it answers again. When it answers with a problem of its own, the app tries again for about five hours. When the answer to a message does not come in time, the message may have arrived all the same. So the app sends it only one more time.
+- Rules act as YouTrack's workflow account. If another workflow does not accept a change, the rule tries it several times, gives it up, and says why in its row. When Slack or Teams does not answer, the messages wait for up to a day and go out a few minutes after it answers again. When it answers with a problem of its own, the app tries again for about five hours. When the answer to a message does not come in time, or when Slack reports an internal error, the message may have arrived all the same. So the app sends it only one more time.
 - If you see no tag with the name that you enter, the app creates one in your name when you save the rule. Everybody sees this tag, and anybody who can change an issue can take it off. If YouTrack does not let you create it, the rule creates a tag of its own, which nobody can take off an issue. A tag that is not shared cannot be used, and the form says so. The rule keeps its tag, also when somebody changes the rule who does not see this tag, or makes another one with the same name. When its tag is deleted or no longer shared, the rule takes another shared tag with this name. If there is none, it creates its own, but only if nobody has a tag with this name, not even a private one. Otherwise it adds no tag and says so in its row. Save the rule again to choose another one.
 - Comments show the name and the link of the design or pull request to everybody who can read the issue, in help desk projects also to the customer.
 - The rule for pull requests needs a project that is connected to its Git server: project settings, **Version Control**.
+
+**Watch it first:** [slack-and-teams.gif](marketplace/screenshots/installation/slack-and-teams.gif) shows how to connect both services, make a rule and send a test message.
 
 **Slack (once, administrator):**
 
@@ -93,7 +95,7 @@ Open **Automation** in the **All designs** tab of the project. Choose one of the
 ## 4. Install the plugins for Figma
 
 1. Download `issue-links-for-youtrack.zip`, and `issue-cards-for-youtrack.zip` if you want it, from the [release page](https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest). Unpack them to a folder that stays where it is.
-2. Open a file in the Figma desktop app, choose **Plugins > Development > Import plugin from manifest…** and select `manifest.json` in the folder. Issue Links works in design files, Issue Cards on FigJam boards (cards can go into design files, too).
+2. Open a file in the Figma desktop app, choose **Plugins > Development > Import plugin from manifest…** and select `manifest.json` in the folder. In this window you can choose only a manifest file, not the ZIP file. If you find none, unpack the ZIP file first. Figma reads the plugin from this folder each time, so do not move or delete it. Issue Links works in design files, Issue Cards on FigJam boards (cards can go into design files, too).
 3. Start the plugin and paste the address of any page of your YouTrack, for example `https://example.youtrack.cloud` or `https://example.com/youtrack`.
 
 The address is saved in the Figma file: colleagues who use the plugin in the same file only confirm it. An address that somebody else saved in the file is never used before you agree.
@@ -130,6 +132,10 @@ The linked designs, their notes and the rules are part of the app's own data and
 
 ## 6. What was tried
 
-Version 1.1.0 was tried on YouTrack Server 2026.3: installation and update, every way to link a design, the viewer, the status field, the **All designs** tab, the automation with e-mails, Slack, Teams and pull requests, both plugins, and what happens when something goes wrong: no answer, an expired token, the limits of Figma, a workflow that refuses a change. A project with 600 issues and 1,800 designs worked without trouble. On YouTrack Cloud (2026.3), installation and update, linking, the panel, the status field, the **All designs** tab and a rule were tried, without a Figma token.
+Version 1.1.0 was tried on YouTrack Server 2026.3: installation and update, every way to link a design, the viewer, the status field, the **All designs** tab, the automation with e-mails, Slack, Teams and pull requests, both plugins, and what happens when something goes wrong: no answer, an expired token, the limits of Figma, a workflow that refuses a change. A project with 600 issues and 1,800 designs worked without trouble.
 
-Figma and the Git server were test servers that answer as the documentation of these services describes, and so were Slack and Teams in most of the tests. The real Slack and the real Power Automate received messages from the app, too, but with made-up keys, and the app understood their answers. Not tried yet: a real Figma account, real channels in Slack and Teams, and the plugins inside the Figma app.
+On YouTrack Cloud (2026.3), the app was tried with a real Figma account and real design files: linking, names, previews, who changed a design last, the viewer with all pages and frames, **Link this frame**, the page with the whole window, the live view in a comment, and changes in the files, which the app noticed by itself. Both plugins were used in the real Figma app.
+
+Version 1.1.1 changes only how the viewer gets its pictures. It passed all automatic tests, and the viewer was tried again on YouTrack Cloud with the real files: a frame that took up to 20 seconds before is on the screen at once, or after a few seconds when Figma has to draw it first.
+
+In the tests on YouTrack Server, Figma and the Git server were test servers that answer as the documentation of these services describes, and so were Slack and Teams in most of the tests. The real Slack and the real Power Automate received messages from the app, too, but with made-up keys, and the app understood their answers. Not tried yet with the real services: comments and annotations in a design file, the status from Dev Mode, **Show the issue in Figma**, and channels in Slack and Teams.

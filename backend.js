@@ -464,18 +464,24 @@ const shows = (ctx, item, nodes) => {
   return nodes.every((id) => allowed.indexOf(id) >= 0);
 };
 
-/** id, nodes, full: addresses of pictures. Small ones for the list of frames, a large one for the viewer. */
+/**
+ * id, nodes: addresses of pictures. scale: pixels for one of the design, up to 1 for several frames and up to 2 for a single one, because Figma
+ * needs a long time for large pictures. format: jpg for photos.
+ */
 function images(ctx) {
   const item = designOf(ctx, ctx.request.getParameter('id'));
-  const isFull = ctx.request.getParameter('full') === 'true';
   const problem = obstacle(ctx, item);
   if (problem) return refuse(ctx, problem);
-  const nodes = unique(String(ctx.request.getParameter('nodes') || '').split(',').slice(0, MAX_IMAGES).map(core.nodeId).filter(Boolean)).slice(0, isFull ? 1 : MAX_IMAGES);
+  const nodes = unique(String(ctx.request.getParameter('nodes') || '').split(',').slice(0, MAX_IMAGES).map(core.nodeId).filter(Boolean));
   if (!nodes.length) return ctx.response.json({ images: {} });
+  // a page that was opened before the update from 1.1.0 asks for full instead, and only for one picture
+  const wanted = ctx.request.getParameter('full') === 'true' ? 2 : Number(ctx.request.getParameter('scale'));
+  const scale = Math.min(Math.max(Math.round(wanted * 100) / 100 || 0.25, 0.05), nodes.length > 1 ? 1 : 2);
+  const format = ctx.request.getParameter('format') === 'jpg' ? 'jpg' : 'png';
   try {
     // who may change the issue could link every frame of the file. So Figma, which limits these requests, is asked only for the others
     if (!(isContainer(item) && mayUpdate(ctx)) && !shows(ctx, item, nodes)) return refuse(ctx, 'forbidden');
-    return ctx.response.json({ images: ask(ctx, item, api.requests.images(item.key, nodes, isFull ? 2 : 0.25)).images });
+    return ctx.response.json({ images: ask(ctx, item, api.requests.images(item.key, nodes, scale, format)).images });
   } catch (e) {
     return fail(ctx, e);
   }

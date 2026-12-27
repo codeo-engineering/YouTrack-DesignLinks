@@ -1,6 +1,6 @@
 # Design Links for Figma: features
 
-Version 1.1.0, for YouTrack Cloud and YouTrack Server 2026.2 or later. The limits come from the code. The panel, the viewer, the All designs tab, the automation and the plugins are in English and Turkish; the page with the settings is in English. Each rule of the automation says in which language it writes.
+Version 1.1.1, for YouTrack Cloud and YouTrack Server 2026.2 or later. The limits come from the code. The panel, the viewer, the All designs tab, the automation and the plugins are in English and Turkish; the page with the settings is in English. Each rule of the automation says in which language it writes.
 
 ## In the issue: the Designs panel
 
@@ -21,10 +21,11 @@ Version 1.1.0, for YouTrack Cloud and YouTrack Server 2026.2 or later. The limit
 ## In the issue: the viewer
 
 - Click a picture to open it. Zoom (100% is one click), drag, **Fit** and **Fill the width**; YouTrack remembers your choice.
+- **Fast, also with large designs:** the design is on the screen at once, and a sharper picture comes when the window or the zoom needs it. Figma needs up to ten seconds to draw a large picture for the first time.
 - **Previous and next:** arrows lead to the other designs of the issue.
-- **Frames:** for a link to a file, page or section, a list shows the frames (up to 200). **Link this frame** links the one on the screen to the issue.
+- **Frames:** for a link to a file, page or section, a list shows the frames (up to 200). **Link this frame** links the one on the screen to the issue. Figma allows only a few questions about pictures in a minute, for all people together. So in a long list the last pictures can take a minute; the frame that you choose does not wait for them.
 - **Comments:** the open comments from Figma with their replies, and the annotations for developers with sizes, colors and fonts, beside the picture. Numbers in the picture show their places. Up to 100 comments and 100 annotations for each frame. Only people who can update the issue see them, and the app does not store them. To answer, choose **Reply in Figma**.
-- **Open in the whole window:** the design on a page of its own, with the whole browser window. YouTrack can make the windows of apps as narrow as 600 pixels, so use this for wide designs.
+- **Open in the whole window:** the design on a page of its own, with the whole browser window. YouTrack can make the windows of apps as narrow as 600 pixels, so use this for wide designs. Only people who can update the issue have this button.
 - **Inspect in Figma** opens Dev Mode, **Open as prototype** the prototype.
 
 ## In the issue: a small preview above the fields

@@ -49,20 +49,23 @@ All pictures are 1280×800. Upload them in this order; the ones of the installat
 | installation/step-07-design-status-field.png | Step 7 (optional): add the field "Design status" |
 | installation/step-08-first-design.png | Step 8: link your first design |
 | installation/step-09-slack-and-teams.png | Step 9 (optional): connect Slack and Microsoft Teams |
+| installation/step-10-download-plugins.png | Step 10 (designers): download the plugins from the release page on GitHub |
 | installation/step-10-figma-plugins.png | Step 10 (designers): add the plugins to Figma (drawing of the editor) |
 | installation/step-11-allow-all-origins.png | Step 11 (optional): let the plugins reach YouTrack |
 | installation/step-12-token-in-youtrack.png | Step 12 (designers): create a token in YouTrack |
 | installation/step-13-connect-plugin.png | Step 13 (designers): connect the plugin |
 | installation/step-14-firewall.png | Step 14 (YouTrack Server): allow api.figma.com, port 443 |
+| installation/slack-and-teams.gif | Connecting Slack and Microsoft Teams, step by step (the pages of Slack and Teams are drawings) |
 | extra/dark-theme.png | Spare: the dark theme |
 | extra/turkish.png | Spare: the Turkish texts |
 
-Two videos, 1920×1080, with an American English voice and subtitles: `design-links-features.mp4` and `design-links-installation.mp4`.
+Three videos, 1920×1080, with an American English voice and subtitles: `design-links-features.mp4`, `design-links-installation.mp4` and `design-links-slack-and-teams.mp4`.
 
-**How they were made.** They show YouTrack Server 2026.3 with this version of the app; YouTrack Cloud looks the same. These things are not
-real, and each one is labeled in the picture: the page of Figma where you create a token, the design editor and the whiteboard around the
-plugins, and the live view in the comment. The plugins themselves are the real ones, and they talk to the YouTrack of the pictures. Figma's
-answers came from a test server.
+**How they were made.** They show YouTrack Server 2026.3 with version 1.1 of the app; YouTrack Cloud looks the same. These things are not
+real, and each one is labeled in the picture: the page of Figma where you create a token, the unpacked ZIP file, the design editor and the
+whiteboard around the plugins, the live view in the comment, and all pages of Slack and Microsoft Teams. The messages in them are those that the
+app has sent. The release page on GitHub is the real one, without the list of what is new. The plugins themselves are the real ones, and they talk to the YouTrack of the pictures. The
+answers of Figma, Slack and Teams came from a test server.
 
 There are two examples. **Juniper Shop** is an invented online shop. **Grand Antalya** is a game design from the vendor's own Figma: the names
 of its frames were shortened, and the key in the links is invented, because the address of the real file must not appear in public. The people,
@@ -96,7 +99,7 @@ Needs the vendor:
 - [ ] **Vendor profile:** a website and an email address that work, the declaration whether the vendor is a trader, and two-factor authentication.
 - [ ] **License field:** Apache License 2.0, with the address https://github.com/codeo-engineering/YouTrack-DesignLinks/blob/main/LICENSE.
 - [ ] **Price:** the app is free: choose "Free".
-- [ ] **Videos:** upload both to YouTube with their subtitles and add the links under Media, after the GIF.
+- [ ] **Videos:** upload the three videos to YouTube with their subtitles and add the links under Media, after the GIF.
 - [ ] Upload the ZIP as a hidden app first and install it from Marketplace on a second YouTrack, to check the paths in Getting Started. If nobody answers within 3–4 working days, write to marketplace@jetbrains.com.
 
 One file goes to the Marketplace, `design-links.zip`. It is for YouTrack Cloud and for YouTrack Server 2026.2 or later. On the page of the app,
