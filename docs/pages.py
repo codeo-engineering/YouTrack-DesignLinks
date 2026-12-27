@@ -30,11 +30,13 @@ PAGES = ['getting-started', 'faq', 'privacy']
 def inline(text):
     text = html.escape(text, quote=False)
     text = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', text)
+    text = re.sub(r'\*([^*\s](?:[^*]*[^*\s])?)\*', r'<i>\1</i>', text)
+    text = re.sub(r'\[([^\]]+)\]\((https://[^\s"<>()]+)\)', r'<a href="\2">\1</a>', text)
     return re.sub(r'`(.+?)`', r'<code>\1</code>', text)
 
 
 def to_html(markdown):
-    """The Markdown that these texts use: headings, lists, paragraphs, bold and code. The title is left out."""
+    """The Markdown that these texts use: headings, lists, paragraphs, links, bold, italic and code. The title is left out."""
     out, open_list = [], None
 
     def close():

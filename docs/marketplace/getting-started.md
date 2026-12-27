@@ -5,7 +5,7 @@ Design Links for Figma needs YouTrack 2026.2 or later, Cloud or Server, and a Fi
 ## Set up (administrators)
 
 1. **Create a Figma access token.** In Figma, open **Settings > Security > Personal access tokens** and generate a token with the scopes `file_content:read`, `file_metadata:read` and `current_user:read`. Add `file_comments:read` to read the comments from Figma in YouTrack, and `file_dev_resources:read` and `file_dev_resources:write` for step 7. The files can stay private: only the account of the token needs access to them. Everybody who can read an issue sees the previews of its designs, so use an account that can open only the files your YouTrack users may see. It needs a Full or Dev seat.
-2. **Install the app.** Click **Install** on this page and enter the address of your YouTrack, or go to **Administration > Apps** in YouTrack and choose **Add app… > Browse JetBrains Marketplace…**.
+2. **Install the app.** At the top of this page, enter the address of your YouTrack, click **Install**, and confirm it in YouTrack. YouTrack Cloud and YouTrack Server work the same way. You can also begin in YouTrack: **Administration > Apps**, **Add app… > Browse JetBrains Marketplace…**. If your server cannot reach JetBrains Marketplace, download the ZIP file from the **Versions** tab of this page, and choose **Add app… > Upload ZIP file…** in YouTrack. Do not unpack it.
 3. **Enter the token.** In **Administration > Apps**, open **Design Links for Figma**, go to **Settings**, paste the token into **Figma access token** and click **Save**. If some files belong to another account, for example to the one of an agency, enter its token under **Figma access token of a second account**.
 4. **Choose your projects.** Go to **Projects**, click **Manage projects** and select the projects that should have the Designs panel. In all other projects the app shows nothing in the issues, and designs cannot be linked there. To show the app only to some groups, teams or people, open **Access** and choose them under **Visibility**.
 5. **Check the connection.** Open a project and choose **All designs** in the list on the left. Project administrators see "Connected to Figma" and the name of the account there, or the reason why it does not work.
@@ -44,7 +44,13 @@ Design Links for Figma needs YouTrack 2026.2 or later, Cloud or Server, and a Fi
 
 ## Work from Figma
 
-Two free plugins for Figma belong to the app. **Issue Links for YouTrack** is for design files and Dev Mode, **Issue Cards for YouTrack** is for FigJam.
+Two free plugins for Figma belong to the app. **Issue Links for YouTrack** is for design files and Dev Mode, **Issue Cards for YouTrack** is for FigJam. The app works without them. Each designer who wants a plugin adds it to Figma:
+
+14. **Download the plugin.** Get `issue-links-for-youtrack.zip` or `issue-cards-for-youtrack.zip` from the [release page](https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest), and unpack it to a folder that stays where it is.
+15. **Add it to Figma.** Open a file in the Figma desktop app, choose **Plugins > Development > Import plugin from manifest…**, and select `manifest.json` in the folder.
+16. **Start it.** Paste the address of any page of your YouTrack. To work inside Figma, connect the plugin to YouTrack as described below.
+
+What you can do then:
 
 - **Create an issue:** in *Issue Links*, select one or more layers and click **Create issue**. The design is linked to the new issue.
 - **Link to an issue:** select layers and click **Link to issue**.

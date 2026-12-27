@@ -1,6 +1,6 @@
 # Design Links for Figma: features
 
-Version 1.1.0. The limits come from the code. The panel, the viewer, the All designs tab, the automation and the plugins are in English and Turkish; the page with the settings is in English. Each rule of the automation says in which language it writes.
+Version 1.1.0, for YouTrack Cloud and YouTrack Server 2026.2 or later. The limits come from the code. The panel, the viewer, the All designs tab, the automation and the plugins are in English and Turkish; the page with the settings is in English. Each rule of the automation says in which language it writes.
 
 ## In the issue: the Designs panel
 
@@ -71,4 +71,3 @@ Version 1.1.0. The limits come from the code. The panel, the viewer, the All des
 - To connect the plugins to YouTrack, an administrator has to choose **All origins: Allow**, and the address has to be `https`. The FigJam plugin does not work without a connection.
 - The plugin does not find sticky notes inside a group: ungroup them, or select the notes one by one.
 - A design that came from a comment stays linked when the comment is deleted or restricted later. Remove it in the panel.
-- YouTrack Server 2025.3 only: when somebody links a design and moves the issue to another project within the same minute, an entry with the old issue ID can stay in Figma's Dev Mode. Delete it there.

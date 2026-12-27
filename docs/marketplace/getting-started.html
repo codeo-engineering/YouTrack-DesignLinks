@@ -2,7 +2,7 @@
 <h3>Set up (administrators)</h3>
 <ol>
 <li><b>Create a Figma access token.</b> In Figma, open <b>Settings &gt; Security &gt; Personal access tokens</b> and generate a token with the scopes <code>file_content:read</code>, <code>file_metadata:read</code> and <code>current_user:read</code>. Add <code>file_comments:read</code> to read the comments from Figma in YouTrack, and <code>file_dev_resources:read</code> and <code>file_dev_resources:write</code> for step 7. The files can stay private: only the account of the token needs access to them. Everybody who can read an issue sees the previews of its designs, so use an account that can open only the files your YouTrack users may see. It needs a Full or Dev seat.</li>
-<li><b>Install the app.</b> Click <b>Install</b> on this page and enter the address of your YouTrack, or go to <b>Administration &gt; Apps</b> in YouTrack and choose <b>Add app… &gt; Browse JetBrains Marketplace…</b>.</li>
+<li><b>Install the app.</b> At the top of this page, enter the address of your YouTrack, click <b>Install</b>, and confirm it in YouTrack. YouTrack Cloud and YouTrack Server work the same way. You can also begin in YouTrack: <b>Administration &gt; Apps</b>, <b>Add app… &gt; Browse JetBrains Marketplace…</b>. If your server cannot reach JetBrains Marketplace, download the ZIP file from the <b>Versions</b> tab of this page, and choose <b>Add app… &gt; Upload ZIP file…</b> in YouTrack. Do not unpack it.</li>
 <li><b>Enter the token.</b> In <b>Administration &gt; Apps</b>, open <b>Design Links for Figma</b>, go to <b>Settings</b>, paste the token into <b>Figma access token</b> and click <b>Save</b>. If some files belong to another account, for example to the one of an agency, enter its token under <b>Figma access token of a second account</b>.</li>
 <li><b>Choose your projects.</b> Go to <b>Projects</b>, click <b>Manage projects</b> and select the projects that should have the Designs panel. In all other projects the app shows nothing in the issues, and designs cannot be linked there. To show the app only to some groups, teams or people, open <b>Access</b> and choose them under <b>Visibility</b>.</li>
 <li><b>Check the connection.</b> Open a project and choose <b>All designs</b> in the list on the left. Project administrators see "Connected to Figma" and the name of the account there, or the reason why it does not work.</li>
@@ -41,17 +41,23 @@
 <li>A workflow in Teams belongs to the person who makes it. Add a second owner in Power Automate, so that the messages do not stop when this person leaves the company. Without a premium license, Microsoft may switch a workflow off when no message has come for 90 days; its owners get a notice before and can switch it on again.</li>
 </ul>
 <h3>Work from Figma</h3>
-<p>Two free plugins for Figma belong to the app. <b>Issue Links for YouTrack</b> is for design files and Dev Mode, <b>Issue Cards for YouTrack</b> is for FigJam.</p>
+<p>Two free plugins for Figma belong to the app. <b>Issue Links for YouTrack</b> is for design files and Dev Mode, <b>Issue Cards for YouTrack</b> is for FigJam. The app works without them. Each designer who wants a plugin adds it to Figma:</p>
+<ol start="14">
+<li><b>Download the plugin.</b> Get <code>issue-links-for-youtrack.zip</code> or <code>issue-cards-for-youtrack.zip</code> from the <a href="https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest">release page</a>, and unpack it to a folder that stays where it is.</li>
+<li><b>Add it to Figma.</b> Open a file in the Figma desktop app, choose <b>Plugins &gt; Development &gt; Import plugin from manifest…</b>, and select <code>manifest.json</code> in the folder.</li>
+<li><b>Start it.</b> Paste the address of any page of your YouTrack. To work inside Figma, connect the plugin to YouTrack as described below.</li>
+</ol>
+<p>What you can do then:</p>
 <ul>
-<li><b>Create an issue:</b> in *Issue Links*, select one or more layers and click <b>Create issue</b>. The design is linked to the new issue.</li>
+<li><b>Create an issue:</b> in <i>Issue Links</i>, select one or more layers and click <b>Create issue</b>. The design is linked to the new issue.</li>
 <li><b>Link to an issue:</b> select layers and click <b>Link to issue</b>.</li>
 <li><b>See linked issues:</b> the plugin lists the issues of the selected layer, or all issues of the file when nothing is selected (without a connection: those of the page). Click an issue to see its description and comments, to change its fields, and to write a comment.</li>
-<li><b>Put issues on a board:</b> in *Issue Cards*, click <b>Add issues</b>, search, and add the cards. Select a card to change its issue. <b>Sync cards</b> brings all cards of the page up to date. <b>Project card</b> shows how many issues of a project are unresolved.</li>
+<li><b>Put issues on a board:</b> in <i>Issue Cards</i>, click <b>Add issues</b>, search, and add the cards. Select a card to change its issue. <b>Sync cards</b> brings all cards of the page up to date. <b>Project card</b> shows how many issues of a project are unresolved.</li>
 <li><b>Turn sticky notes into issues:</b> select the notes and click <b>Turn … notes into issues</b>. A card takes the place of each note.</li>
 </ul>
-<p><b>Connect the plugins to YouTrack.</b> *Issue Links* also works without a connection: it then sends no requests and opens YouTrack in your browser, where you are signed in. To do everything inside Figma, and for *Issue Cards*, two things are needed:</p>
+<p><b>Connect the plugins to YouTrack.</b> <i>Issue Links</i> also works without a connection: it then sends no requests and opens YouTrack in your browser, where you are signed in. To do everything inside Figma, and for <i>Issue Cards</i>, two things are needed:</p>
 <ul>
-<li><b>An administrator allows requests from Figma.</b> Plugins have no address of their own, so YouTrack answers them only when all origins are allowed: <b>Administration &gt; Server Settings &gt; Global Settings &gt; Server Configuration &gt; Resource Sharing</b>, <b>All origins: Allow</b>, and then <b>Save</b> at the bottom of the page. YouTrack does not recommend this for general use. Other websites can then send requests to your YouTrack from the browser of a visitor, but without the visitor's sign-in: they learn only what guests can see. Decide whether this is right for you; the app and *Issue Links* work without it.</li>
+<li><b>An administrator allows requests from Figma.</b> Plugins have no address of their own, so YouTrack answers them only when all origins are allowed: <b>Administration &gt; Server Settings &gt; Global Settings &gt; Server Configuration &gt; Resource Sharing</b>, <b>All origins: Allow</b>, and then <b>Save</b> at the bottom of the page. YouTrack does not recommend this for general use. Other websites can then send requests to your YouTrack from the browser of a visitor, but without the visitor's sign-in: they learn only what guests can see. Decide whether this is right for you; the app and <i>Issue Links</i> work without it.</li>
 <li><b>Everybody uses a token of their own.</b> In YouTrack, open your profile, go to <b>Account Security</b> and create a token with the scope YouTrack. In the plugin, click <b>Connect</b> and paste it. The plugin can do what you can do in YouTrack, and nothing more. The token stays in Figma on your computer and goes only to the address that you entered. This address must begin with <code>https</code>.</li>
 </ul>
 <h3>YouTrack Server</h3>

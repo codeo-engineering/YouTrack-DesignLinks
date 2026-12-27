@@ -92,13 +92,18 @@ Paste this into the message to the reviewers, because the checklist asks about s
 Needs the vendor:
 
 - [x] **Public repository:** an open-source license needs a public address of the source code. It is https://github.com/codeo-engineering/YouTrack-DesignLinks, in `url` in `manifest.json`.
+- [ ] **Release on GitHub:** the texts send people to https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest for the plugins. The release needs the files `design-links.zip`, `issue-links-for-youtrack.zip`, `issue-cards-for-youtrack.zip` and `design-links-server-2025.zip`. Make it before you upload the app: the reviewers try the plugins, too.
 - [ ] **Vendor profile:** a website and an email address that work, the declaration whether the vendor is a trader, and two-factor authentication.
 - [ ] **License field:** Apache License 2.0, with the address https://github.com/codeo-engineering/YouTrack-DesignLinks/blob/main/LICENSE.
 - [ ] **Price:** the app is free: choose "Free".
 - [ ] **Videos:** upload both to YouTube with their subtitles and add the links under Media, after the GIF.
 - [ ] Upload the ZIP as a hidden app first and install it from Marketplace on a second YouTrack, to check the paths in Getting Started. If nobody answers within 3–4 working days, write to marketplace@jetbrains.com.
 
-Only `design-links.zip` goes to the Marketplace. `design-links-server-2025.zip` waits for its requests, which the Marketplace does
-not accept in a new app.
+One file goes to the Marketplace, `design-links.zip`. It is for YouTrack Cloud and for YouTrack Server 2026.2 or later. On the page of the app,
+people enter the address of their YouTrack and click **Install**. For a server that cannot reach the Marketplace, they download the same ZIP
+file from the **Versions** tab.
+
+`design-links-server-2025.zip` stays out of the Marketplace, because it waits for its requests, which the Marketplace does not accept in a
+new app. The plugins stay out, too: they go to the release on GitHub, and to Figma Community.
 
 Keep out of the listing, because it was not measured or is not true: "secure", "GDPR compliant", "real time", "official".

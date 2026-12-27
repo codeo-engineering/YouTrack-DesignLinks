@@ -1,6 +1,11 @@
 # Design Links for Figma
 
-A YouTrack app that shows Figma designs in issues, and two plugins that bring the issues into Figma: **Issue Links for YouTrack** for design files and Dev Mode, and **Issue Cards for YouTrack** for FigJam. They work with YouTrack Cloud and YouTrack Server from version 2026.2, and there is a package for YouTrack Server 2025.3. Setup, step by step: [Getting Started](docs/marketplace/getting-started.md) and, with more detail, [Installation and use](docs/INSTALLATION.md). All features and limits: [Features](docs/FEATURES.md).
+A YouTrack app that shows Figma designs in issues, and two plugins that bring the issues into Figma: **Issue Links for YouTrack** for design files and Dev Mode, and **Issue Cards for YouTrack** for FigJam. They work with YouTrack Cloud and with YouTrack Server from version 2026.2.
+
+- **Download:** the app and the plugins are on the [release page](https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest).
+- **Set up, step by step:** [Getting Started](docs/marketplace/getting-started.md) and, with more detail, [Installation and use](docs/INSTALLATION.md).
+- **All features and limits:** [Features](docs/FEATURES.md).
+- **Your server still runs YouTrack 2025.3?** There is a [package of its own](docs/YOUTRACK-SERVER-2025.3.md).
 
 ![All features in short](docs/marketplace/screenshots/demo.gif)
 

@@ -76,10 +76,10 @@ Figma lets personal access tokens expire after 90 days at the latest. The panel 
 Yes, in two ways. The settings have a place for a second token: the app asks the first account for a file, and then the second one. And each project can have tokens of its own: enter them in the settings of the app for the project. There they replace the ones of the whole YouTrack. This also helps when a busy project uses up the requests that Figma allows an account.
 
 **Does it work with YouTrack Server?**
-Yes, with version 2026.2 or later. The server must reach `api.figma.com` over HTTPS, through a proxy if you have one. Nothing has to be opened from the outside, so a server behind a VPN works.
+Yes, with version 2026.2 or later. You install it from this page, as on YouTrack Cloud. If the server cannot reach JetBrains Marketplace, download the ZIP file from the **Versions** tab and upload it under **Administration > Apps**. The server must reach `api.figma.com` over HTTPS, through a proxy if you have one. Nothing has to be opened from the outside, so a server behind a VPN works.
 
 **Do we need the plugins for Figma?**
-No. The app works without them. *Issue Links for YouTrack* is for designers who want to create, link and change issues without leaving their file. *Issue Cards for YouTrack* brings issues to FigJam boards. To link designs, both need the app.
+No. The app works without them. *Issue Links for YouTrack* is for designers who want to create, link and change issues without leaving their file. *Issue Cards for YouTrack* brings issues to FigJam boards. To link designs, both need the app. Getting Started says where you download them.
 
 **What do the plugins send?**
 *Issue Links* sends nothing until you connect it: it opens YouTrack in your browser and puts the names and links of the selected layers into the address, and the name of the file or the project for the new issue. When you connect a plugin with a YouTrack token, it sends requests to the address of your YouTrack that you have entered, and to no other. *Issue Links* then asks for the issues of the open file by itself, with the key of the file. An address that somebody else stored in a file is never used before you agree.

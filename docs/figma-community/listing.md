@@ -1,6 +1,17 @@
 # Figma Community listings
 
-Two plugins, each with a page of its own. Upload the folder from the `…-public.zip`: Figma gives a plugin its ID when you publish it for the first time. Put that ID into the `manifest.json` of the plugin afterward. Figma reviews a plugin before it appears.
+Two plugins, each with a page of its own. They go to Figma Community, not to JetBrains Marketplace.
+
+## How to publish a plugin
+
+1. Turn on two-factor authentication in your Figma account. Figma asks for it.
+2. Unpack the `…-public.zip` of the plugin to a folder.
+3. In the Figma desktop app, open a file, choose **Plugins > Development > Import plugin from manifest…**, and select `manifest.json` in the folder. Start the plugin once and try it.
+4. Click the Figma logo at the top left, choose **Plugins > Manage plugins**, click the three dots next to the plugin, and choose **Publish**.
+5. Fill in the pages with the texts and pictures below. If Figma asks where to publish the plugin, choose **Community**. Then click **Publish**. Figma reviews the plugin and writes to you by e-mail.
+6. Figma gives a plugin its ID when you publish it for the first time. Put that ID into the `manifest.json` of the plugin afterward.
+
+Until the plugins are there, people download them from the release page on GitHub and add them by hand, as the installation guide says.
 
 The public packages leave out `enablePrivatePluginApi`, which Figma allows only for plugins of an organization. So Issue Links asks for the link to a file once, and Issue Cards cannot link a new issue to the board.
 

@@ -1,17 +1,18 @@
 # Installation and use
 
-There are three parts. The first one is enough; the plugins are for designers who want them.
+Design Links for Figma is made for YouTrack Cloud and for YouTrack Server 2026.2 or later. Both use the same file. There are three parts. The first one is enough; the plugins are for designers who want them.
 
 | Part | File | Where it goes |
 | --- | --- | --- |
 | **Design Links for Figma** (app for YouTrack) | `design-links.zip` | YouTrack Cloud or YouTrack Server, version 2026.2 or later |
-| The same app for an older server | `design-links-server-2025.zip` | YouTrack Server 2025.3 only |
 | **Issue Links for YouTrack** (plugin for design files and Dev Mode) | `issue-links-for-youtrack.zip` | Figma desktop app |
 | **Issue Cards for YouTrack** (plugin for FigJam: cards and sticky notes) | `issue-cards-for-youtrack.zip` | Figma desktop app |
 
-**Watch it first:** [installation.gif](marketplace/screenshots/installation/installation.gif) shows the installation without sound, and the [pictures beside it](marketplace/screenshots/installation/) show each step. Two videos with a voice, `design-links-installation.mp4` and `design-links-features.mp4`, belong to the release. They are too large for the repository.
+**Where are the files?** On the [release page](https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest). Unpack only the plugins, not the app.
 
-**Which ZIP?** To see the version of your YouTrack, add `/api/config?fields=version` to its address in the browser. `design-links.zip` cannot be installed before 2026.2. YouTrack Server 2025.3 has its own package, with these differences: **Sync** and linking a design take a few seconds, until Figma has answered; the settings start without their default values; the **All designs** tab is in another place; and on the page **Design Links for Figma**, which the plugin opens for **Link to issue**, people paste the link themselves (not when they have connected the plugin). Everything else is the same. When you upgrade your server, upload `design-links.zip` over it: the linked designs and the rules stay.
+**Watch it first:** [installation.gif](marketplace/screenshots/installation/installation.gif) shows the installation without sound, and the [pictures beside it](marketplace/screenshots/installation/) show each step. Two videos with a voice, one about the installation and one about all features, are on the page of the app on JetBrains Marketplace as soon as it is published there.
+
+**Which version of YouTrack do you have?** Add `/api/config?fields=version` to its address in the browser. The app needs 2026.2 or later. For the older YouTrack Server 2025.3 there is a [package of its own](YOUTRACK-SERVER-2025.3.md).
 
 **Coming from version 1.0?** Upload the new ZIP in the same place. The linked designs stay, and the menu gets the new name and logo. The settings for comments and for the command are gone; **Automation** takes their place, so make a rule for the same (part 3). To see comments from Figma, the access token needs the scope `file_comments:read`: create a new token if yours does not have it.
 
@@ -23,14 +24,14 @@ There are three parts. The first one is enough; the plugins are for designers wh
    - Your files can stay private; only this account has to be able to open them. If you can, use a separate Figma account and share only the files that are needed with it: everybody who can read an issue sees the previews of its designs.
    - The account needs a Full or Dev seat. With a View seat, Figma allows only a few file requests a month.
    - The token expires after 90 days at the latest. The panel says so when it happens. Enter a new one as in step 3.
-2. **Upload the app.** In YouTrack, open **Administration > Apps**, choose **Add app… > Upload ZIP file…** at the top right, and select the ZIP file. Do not unpack it. As soon as the app is on JetBrains Marketplace, you can also install it with **Browse JetBrains Marketplace…** in the same menu.
+2. **Install the app.** In YouTrack, open **Administration > Apps** and click **Add app…** at the top right. YouTrack Cloud and YouTrack Server work the same way.
+   - **Upload ZIP file…:** select `design-links.zip`. Do not unpack it.
+   - **Browse JetBrains Marketplace…:** as soon as the app is on JetBrains Marketplace, this is the better way, because YouTrack then tells you about new versions. On the page of the app, enter the address of your YouTrack, click **Install**, and confirm it in YouTrack. If your server cannot reach the Marketplace, download the ZIP file from the **Versions** tab of this page, and upload it.
 3. **Enter the token.** Under **Administration > Apps**, open **Design Links for Figma**, go to **Settings**, paste the token into **Figma access token** and click **Save**.
    - If some files belong to another account, for example to the one of an agency, enter its token under **Figma access token of a second account**. The app tries the first account, and then the second one.
    - A project can have tokens of its own: enter them in the settings of the app for this project.
-   - **YouTrack Server 2025.3 only:** this version does not fill in default values. In the same place, check **Link designs from descriptions and comments**, and enter `Design status` under **Custom field for the design status**.
-4. **Choose the projects.** On the **Projects** tab, click **Manage projects**, select the projects and click **Save**. In all other projects there is no panel, and no design can be linked. If only some people should see the app, choose them on the **Access** tab under **Visibility** (on YouTrack Server 2025.3: at the top of **Settings**).
+4. **Choose the projects.** On the **Projects** tab, click **Manage projects**, select the projects and click **Save**. In all other projects there is no panel, and no design can be linked. If only some people should see the app, choose them on the **Access** tab under **Visibility**.
 5. **Check the connection.** Open the project and choose **All designs** in the list on the left. The page must say "Connected to Figma …". If it does not, it says why.
-   - **On YouTrack Server 2025.3** this page is at the end of the list **Project Settings**. People who are not administrators see it, too, but only project administrators see the connection and the automation there.
 6. **Add the status field (optional, recommended).** In the settings of the project, use **Custom Fields > Add field to project …** to add a field with the name `Design status` and the type `enum` with a single value. Then open the **All designs** tab and click **Add missing values**: the app adds Linked, Ready for dev and Completed. When an issue has several designs, the field shows what needs attention: Ready for dev if one of them is ready, otherwise Completed if one of them is completed, otherwise Linked. To see it on the cards of a board, show the field in the card settings of the board. With this field, issues also show a small preview of their first design above the fields.
 7. **Show issues in Figma (optional).** **Show the issue in Figma** is off until you turn it on. Then the app sends the ID, the summary and the address of the issue to Figma, where it appears in Dev Mode next to the design. Everybody who can open the file sees it. The summary of issues with restricted visibility is not sent. Everybody with the permission **Update Issue** can add such an entry to the files that the Figma account of the app can edit.
 
@@ -91,7 +92,7 @@ Open **Automation** in the **All designs** tab of the project. Choose one of the
 
 ## 4. Install the plugins for Figma
 
-1. Unpack `issue-links-for-youtrack.zip`, and `issue-cards-for-youtrack.zip` if you want it, to a folder that stays where it is.
+1. Download `issue-links-for-youtrack.zip`, and `issue-cards-for-youtrack.zip` if you want it, from the [release page](https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest). Unpack them to a folder that stays where it is.
 2. Open a file in the Figma desktop app, choose **Plugins > Development > Import plugin from manifest…** and select `manifest.json` in the folder. Issue Links works in design files, Issue Cards on FigJam boards (cards can go into design files, too).
 3. Start the plugin and paste the address of any page of your YouTrack, for example `https://example.youtrack.cloud` or `https://example.com/youtrack`.
 
@@ -101,13 +102,13 @@ The address is saved in the Figma file: colleagues who use the plugin in the sam
 
 **Issue Links** also works without a connection: people then create and choose issues in a YouTrack tab of the browser in which they are signed in. With a connection, everything happens inside Figma, and people also see and change the fields of an issue, read its comments and write new ones. **Issue Cards** works only with a connection.
 
-1. **Administrator, once:** under **Administration > Server Settings > Global Settings > Server Configuration > Resource Sharing**, choose **All origins: Allow**, and click **Save** at the bottom of the page (on YouTrack Server 2025.3, check **Allow all origins** and save). There is no other way, because plugins in Figma have no address of their own.
+1. **Administrator, once:** under **Administration > Server Settings > Global Settings > Server Configuration > Resource Sharing**, choose **All origins: Allow**, and click **Save** at the bottom of the page. There is no other way, because plugins in Figma have no address of their own.
    - YouTrack warns: "Not recommended for general use due to significant security risk". What we measured: with this setting, other websites can send requests to your YouTrack from the browser of a visitor and read the answers. But the visitor's sign-in does not go with them, so they get only what guests can see, and the version number. Keep this in mind if guests can sign in, or if your YouTrack is reachable only in your internal network. If you are not sure, leave the setting off: linking in the browser works without it.
 2. **Each person:** in YouTrack, open your profile > **Account Security > New token…**. The scope **YouTrack** is enough. Paste the token into the **Connect** page of the plugin.
    - The plugin works with your rights in YouTrack, and nothing more. The token stays in Figma on this computer and goes only to the address that you entered. Figma says that this storage is not a safe for secrets: when you stop using the computer, click **Disconnect** and delete the token in YouTrack.
    - Figma allows only `https` addresses. If your YouTrack uses plain `http`, the plugin cannot connect and goes on working through the browser.
 
-**Who can use it this way?** Everybody who uses a plugin like this needs the desktop app and a copy of the folder. Figma offers private plugins for a company only on the Organization and Enterprise plans. On the Professional plan, the other way is to publish the plugins for everybody in Figma Community; the files `…-public.zip` are ready for this. In these versions Figma does not tell the plugin the address of the file: Issue Links asks for it once in each file, and Issue Cards cannot link new issues to the board.
+**Who can use it this way?** Everybody who uses a plugin like this needs the desktop app and a copy of the folder. On the Organization and Enterprise plans of Figma, a company can publish the plugins for its own people instead. As soon as the plugins are in Figma Community, you find them there by their names. In the versions from Figma Community, Figma does not tell the plugin the address of the file: Issue Links asks for it once in each file, and Issue Cards cannot link new issues to the board.
 
 ### Use the plugins
 
@@ -129,6 +130,6 @@ The linked designs, their notes and the rules are part of the app's own data and
 
 ## 6. What was tried
 
-Version 1.1.0 was tried on YouTrack Server 2026.3 and 2025.3: installation and update, every way to link a design, the viewer, the status field, the **All designs** tab, the automation with e-mails, Slack, Teams and pull requests, both plugins, and what happens when something goes wrong: no answer, an expired token, the limits of Figma, a workflow that refuses a change. A project with 600 issues and 1,800 designs worked without trouble. On YouTrack Cloud (2026.3), installation and update, linking, the panel, the status field, the **All designs** tab and a rule were tried, without a Figma token.
+Version 1.1.0 was tried on YouTrack Server 2026.3: installation and update, every way to link a design, the viewer, the status field, the **All designs** tab, the automation with e-mails, Slack, Teams and pull requests, both plugins, and what happens when something goes wrong: no answer, an expired token, the limits of Figma, a workflow that refuses a change. A project with 600 issues and 1,800 designs worked without trouble. On YouTrack Cloud (2026.3), installation and update, linking, the panel, the status field, the **All designs** tab and a rule were tried, without a Figma token.
 
 Figma and the Git server were test servers that answer as the documentation of these services describes, and so were Slack and Teams in most of the tests. The real Slack and the real Power Automate received messages from the app, too, but with made-up keys, and the app understood their answers. Not tried yet: a real Figma account, real channels in Slack and Teams, and the plugins inside the Figma app.
