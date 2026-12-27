@@ -92,7 +92,7 @@ Paste this into the message to the reviewers, because the checklist asks about s
 Needs the vendor:
 
 - [x] **Public repository:** an open-source license needs a public address of the source code. It is https://github.com/codeo-engineering/YouTrack-DesignLinks, in `url` in `manifest.json`.
-- [ ] **Release on GitHub:** the texts send people to https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest for the plugins. The release needs the files `design-links.zip`, `issue-links-for-youtrack.zip`, `issue-cards-for-youtrack.zip` and `design-links-server-2025.zip`. Make it before you upload the app: the reviewers try the plugins, too.
+- [x] **Release on GitHub:** the texts send people to https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest for the plugins. The release has the files `design-links.zip`, `issue-links-for-youtrack.zip`, `issue-cards-for-youtrack.zip` and `design-links-server-2025.zip`. Make a new release before you upload a new version of the app: the reviewers try the plugins, too.
 - [ ] **Vendor profile:** a website and an email address that work, the declaration whether the vendor is a trader, and two-factor authentication.
 - [ ] **License field:** Apache License 2.0, with the address https://github.com/codeo-engineering/YouTrack-DesignLinks/blob/main/LICENSE.
 - [ ] **Price:** the app is free: choose "Free".
