@@ -10,7 +10,7 @@ Design Links for Figma is made for YouTrack Cloud and for YouTrack Server 2026.2
 
 **Where are the files?** On the [release page](https://github.com/codeo-engineering/YouTrack-DesignLinks/releases/latest). Unpack only the plugins, not the app.
 
-**Watch it first:** [installation.gif](marketplace/screenshots/installation/installation.gif) shows the installation without sound, and the [pictures beside it](marketplace/screenshots/installation/) show each step. Three videos with a voice, about the installation, about all features, and about Slack and Microsoft Teams, are on the page of the app on JetBrains Marketplace as soon as it is published there.
+**Watch it first:** [installation.gif](marketplace/screenshots/installation/installation.gif) shows the installation without sound, and the [pictures beside it](marketplace/screenshots/installation/) show each step. A video with a voice, in three parts (features, installation, and Slack and Microsoft Teams), is on the page of the app on JetBrains Marketplace as soon as it is published there.
 
 **Which version of YouTrack do you have?** Add `/api/config?fields=version` to its address in the browser. The app needs 2026.2 or later. For the older YouTrack Server 2025.3 there is a [package of its own](YOUTRACK-SERVER-2025.3.md).
 

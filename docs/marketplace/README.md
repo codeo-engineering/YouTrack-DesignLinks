@@ -11,20 +11,22 @@ tries every feature that the listing names and compares the names of menus and b
 | Description | [description.html](description.html) | Paste it into the description editor and choose the Marketplace version as the source, so that later uploads do not replace it. |
 | Description in the ZIP | `manifest.json` `description` | Plain text. YouTrack shows it under Administration > Apps. |
 | Change notes | [change-notes.html](change-notes.html) | |
-| Tags | [tags.txt](tags.txt) | Integration, Productivity. |
+| Tags | [tags.txt](tags.txt) | One in each line: Integration, Productivity, Issue View, Workflow. |
 | Getting Started | [getting-started.html](getting-started.html) | The field takes HTML. `python docs/pages.py` makes it from [getting-started.md](getting-started.md). |
 | Custom page "FAQ" | [faq.md](faq.md) | Custom pages take Markdown. |
 | Privacy Policy, custom page "Privacy" | [privacy.md](privacy.md) | The Privacy Policy field needs a public address: https://github.com/codeo-engineering/YouTrack-DesignLinks/blob/main/docs/marketplace/privacy.md |
-| Media | [screenshots/](screenshots/) | See below. The GIF goes first. |
+| Media | [screenshots/](screenshots/) | See below. The three GIFs go first. |
 | Short description | [short-description.txt](short-description.txt) | Not a Marketplace field. For the vendor's website and posts. |
 
 ## Pictures
 
-All pictures are 1280×800. Upload them in this order; the ones of the installation can stay out if the page gets too long.
+All pictures are 1280×800. The three GIFs go first, one for each part of the video: features, installation, Slack and Teams. The step pictures of the installation can stay out if the page gets too long.
 
 | File | Caption |
 | --- | --- |
-| demo.gif | All features of Design Links for Figma in short |
+| demo.gif | The features of Design Links for Figma, step by step |
+| installation/installation.gif | Installing Design Links for Figma, step by step |
+| installation/slack-and-teams.gif | Connecting Slack and Microsoft Teams, step by step (the pages of Slack and Teams are drawings) |
 | screenshot-01-designs-on-issue.png | Linked designs on an issue: preview, last change and "Ready for dev", and the first design above the fields |
 | screenshot-02-add-design.png | Paste one Figma link, or several at once |
 | screenshot-03-preview.png | Click a preview to zoom in, go through the frames, and open Dev Mode or the prototype |
@@ -39,7 +41,6 @@ All pictures are 1280×800. Upload them in this order; the ones of the installat
 | screenshot-12-figjam-cards.png | Issue Cards for YouTrack: issues as cards on a FigJam board |
 | screenshot-13-link-from-figma.png | Link a frame from Figma to an existing issue in the browser |
 | screenshot-14-settings.png | The settings of the app |
-| installation/installation.gif | Installing Design Links for Figma, step by step |
 | installation/step-01-token-in-figma.png | Step 1: create an access token in Figma (drawing) |
 | installation/step-02-administration-apps.png | Step 2: open Administration > Apps |
 | installation/step-03-add-app.png | Step 3: add the app |
@@ -55,11 +56,10 @@ All pictures are 1280×800. Upload them in this order; the ones of the installat
 | installation/step-12-token-in-youtrack.png | Step 12 (designers): create a token in YouTrack |
 | installation/step-13-connect-plugin.png | Step 13 (designers): connect the plugin |
 | installation/step-14-firewall.png | Step 14 (YouTrack Server): allow api.figma.com, port 443 |
-| installation/slack-and-teams.gif | Connecting Slack and Microsoft Teams, step by step (the pages of Slack and Teams are drawings) |
 | extra/dark-theme.png | Spare: the dark theme |
 | extra/turkish.png | Spare: the Turkish texts |
 
-Three videos, 1920×1080, with an American English voice and subtitles: `design-links-features.mp4`, `design-links-installation.mp4` and `design-links-slack-and-teams.mp4`.
+One video, 1920×1080, with an American English voice and subtitles: `design-links-complete.mp4`. It has three parts, features, installation, and Slack and Microsoft Teams, because the page has room for one video. The same three parts also exist as videos of their own.
 
 **How they were made.** They show YouTrack Server 2026.3 with version 1.1 of the app; YouTrack Cloud looks the same. These things are not
 real, and each one is labeled in the picture: the page of Figma where you create a token, the unpacked ZIP file, the design editor and the
@@ -99,7 +99,7 @@ Needs the vendor:
 - [ ] **Vendor profile:** a website and an email address that work, the declaration whether the vendor is a trader, and two-factor authentication.
 - [ ] **License field:** Apache License 2.0, with the address https://github.com/codeo-engineering/YouTrack-DesignLinks/blob/main/LICENSE.
 - [ ] **Price:** the app is free: choose "Free".
-- [ ] **Videos:** upload the three videos to YouTube with their subtitles and add the links under Media, after the GIF.
+- [ ] **Video:** upload `design-links-complete.mp4` to YouTube with its subtitles, its cover and the texts from `design-links-complete-youtube.txt`, and paste its address into **Preview Video** under Media.
 - [ ] Upload the ZIP as a hidden app first and install it from Marketplace on a second YouTrack, to check the paths in Getting Started. If nobody answers within 3–4 working days, write to marketplace@jetbrains.com.
 
 One file goes to the Marketplace, `design-links.zip`. It is for YouTrack Cloud and for YouTrack Server 2026.2 or later. On the page of the app,
